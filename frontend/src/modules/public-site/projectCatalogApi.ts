@@ -75,7 +75,7 @@ export async function getPublicProjects(): Promise<ProjectSummary[]> {
   return response.json() as Promise<ProjectSummary[]>;
 }
 
-export async function login(email: string, password: string): Promise<{ tokenType: string; accessToken: string }> {
+export async function login(email: string, password: string): Promise<{ tokenType: string; accessToken: string; role: string }> {
   const response = await fetch(`${API_BASE_URL}/auth/login`, {
     method: 'POST',
     headers: {
@@ -88,7 +88,7 @@ export async function login(email: string, password: string): Promise<{ tokenTyp
     throw new Error('Correo o contraseña incorrectos.');
   }
 
-  return response.json() as Promise<{ tokenType: string; accessToken: string }>;
+  return response.json() as Promise<{ tokenType: string; accessToken: string; role: string }>;
 }
 
 export async function createProject(token: string, payload: CreateProjectPayload): Promise<ProjectSummary> {

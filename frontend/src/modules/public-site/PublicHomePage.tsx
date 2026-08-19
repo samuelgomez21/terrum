@@ -76,8 +76,8 @@ export function PublicHomePage() {
   const [projects, setProjects] = useState<ProjectSummary[]>([]);
   const [isLoadingProjects, setIsLoadingProjects] = useState(true);
   const [projectError, setProjectError] = useState<string | null>(null);
-  const [email, setEmail] = useState('superadmin@terrum.local');
-  const [password, setPassword] = useState('SuperAdmin123*');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [loginStatus, setLoginStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [loginMessage, setLoginMessage] = useState('');
   const [buyerName, setBuyerName] = useState('');
@@ -317,12 +317,9 @@ export function PublicHomePage() {
           <span className="eyebrow">Acceso administrativo</span>
           <h2>Inicia sesión para gestionar la operación</h2>
           <p>
-            El login ya está conectado al backend con JWT. Por ahora existe un usuario admin
-            local para probar el sistema completo.
+            El login ya está conectado al backend con JWT.
           </p>
           <ul>
-            <li>Correo de prueba: <strong>superadmin@terrum.local</strong></li>
-            <li>Contraseña de prueba: <strong>SuperAdmin123*</strong></li>
             <li>Los endpoints administrativos quedan protegidos con token.</li>
           </ul>
         </div>
@@ -366,7 +363,7 @@ export function PublicHomePage() {
           <h2>Registro público para compradores</h2>
           <p>
             Los compradores ya pueden crear su cuenta con correo y contraseña. Los vendedores
-            y administradores los crea el superadmin desde el panel interno.
+            y administradores los crea el administrador desde el panel interno.
           </p>
         </div>
         <form className="register-panel" onSubmit={handleBuyerRegister}>

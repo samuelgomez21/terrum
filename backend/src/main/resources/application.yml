@@ -4,9 +4,9 @@ spring:
   profiles:
     active: ${SPRING_PROFILES_ACTIVE:dev}
   datasource:
-    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/terrum}
+    url: ${DATABASE_URL}
     username: ${DATABASE_USERNAME:terrum_user}
-    password: ${DATABASE_PASSWORD:change_me}
+    password: ${DATABASE_PASSWORD}
   jpa:
     hibernate:
       ddl-auto: validate
@@ -19,10 +19,11 @@ server:
 
 terrum:
   security:
-    jwt-secret: ${JWT_SECRET:change-this-local-development-secret-with-at-least-32-characters}
+    jwt-secret: ${JWT_SECRET}
     jwt-expiration-minutes: ${JWT_EXPIRATION_MINUTES:120}
-    admin-email: ${ADMIN_EMAIL:superadmin@terrum.local}
-    admin-password: ${ADMIN_PASSWORD:SuperAdmin123*}
+    admin-email: ${ADMIN_EMAIL}
+    admin-password: ${ADMIN_PASSWORD}
+    allowed-origins: ${ALLOWED_ORIGINS:}
 
 management:
   endpoints:

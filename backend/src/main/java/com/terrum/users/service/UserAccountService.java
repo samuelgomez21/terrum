@@ -10,6 +10,7 @@ import com.terrum.users.repository.UserAccountRepository;
 import java.time.OffsetDateTime;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,19 +32,29 @@ public class UserAccountService {
     }
 
     @Transactional
-    public UserSummaryResponse createInternalUser(CreateUserRequest request) {
+    public UserSummaryResponse createInternalUser(CreateUserRequest request, UserRole actorRole) {
+        if (request.role() == UserRole.SUPER_ADMIN && actorRole != UserRole.SUPER_ADMIN) {
+            throw new AccessDeniedException("Solo un Superadministrador puede crear otro Superadministrador");
+        }
         return createUser(request.fullName(), request.email(), request.password(), request.role(), request.enabled());
     }
 
     @Transactional(readOnly = true)
-    public PageResponse<UserSummaryResponse> findUsers(String search, UserRole role, Boolean enabled, int page, int size) {
+    public PageResponse<UserSummaryResponse> findUsers(String search, UserRole role, Boolean enabled, int page, int size, UserRole actorRole) {
+        if (actorRole == UserRole.ADMIN_TERRUM && role == UserRole.SUPER_ADMIN) {
+            throw new AccessDeniedException("Un administrador de Terrum no puede consultar usuarios Superadministradores");
+        }
+
         int safePage = Math.max(page, 0);
         int safeSize = Math.clamp(size, 1, 50);
         String cleanSearch = search == null || search.isBlank() ? null : search.trim();
 
+        UserRole excludeRole = (actorRole == UserRole.ADMIN_TERRUM) ? UserRole.SUPER_ADMIN : null;
+
         return PageResponse.from(userAccountRepository.searchUsers(
                 cleanSearch,
                 role,
+                excludeRole,
                 enabled,
                 PageRequest.of(safePage, safeSize, Sort.by(Sort.Direction.DESC, "createdAt"))
         ).map(this::toResponse));

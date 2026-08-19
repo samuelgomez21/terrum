@@ -1,0 +1,12 @@
+spring:
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/terrum}
+    username: ${DATABASE_USERNAME:terrum_user}
+    password: ${DATABASE_PASSWORD:change_me}
+
+terrum:
+  security:
+    jwt-secret: ${JWT_SECRET:change-this-local-development-secret-with-at-least-32-characters}
+    admin-email: ${ADMIN_EMAIL:superadmin@terrum.local}
+    admin-password: ${ADMIN_PASSWORD:SuperAdmin123*}
+    allowed-origins: http://localhost:5173,http://localhost:8081
