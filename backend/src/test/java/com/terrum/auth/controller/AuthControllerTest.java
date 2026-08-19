@@ -24,14 +24,10 @@ class AuthControllerTest {
     void shouldLoginAdminUser() throws Exception {
         mockMvc.perform(post("/api/v1/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {
-                                  "email": "superadmin@terrum.local",
-                                  "password": "SuperAdmin123*"
-                                }
-                                """))
+                        .content("{\n  \"email\": \"superadmin@terrum.local\",\n  \"password\": \"SuperAdmin123*\"\n}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.tokenType").value("Bearer"))
+                .andExpect(jsonPath("$.role").value("SUPER_ADMIN"))
                 .andExpect(jsonPath("$.accessToken").isNotEmpty());
     }
 
@@ -39,13 +35,16 @@ class AuthControllerTest {
     void shouldRejectInvalidLoginPayload() throws Exception {
         mockMvc.perform(post("/api/v1/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {
-                                  "email": "correo-invalido",
-                                  "password": ""
-                                }
-                                """))
+                        .content("{\n  \"email\": \"correo-invalido\",\n  \"password\": \"\"\n}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error").value("Validacion fallida"));
+    }
+
+    @Test
+    void shouldRejectWrongCredentials() throws Exception {
+        mockMvc.perform(post("/api/v1/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\n  \"email\": \"superadmin@terrum.local\",\n  \"password\": \"WrongPassword123*\"\n}"))
+                .andExpect(status().isUnauthorized());
     }
 }

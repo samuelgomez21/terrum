@@ -37,8 +37,15 @@ public class AuthController {
         Authentication authentication = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(request.email(), request.password())
         );
-        String token = jwtService.generateToken((UserDetails) authentication.getPrincipal());
-        return new LoginResponse("Bearer", token);
+        UserDetails userDetails = (UserDetails) authentication.getPrincipal();
+        String token = jwtService.generateToken(userDetails);
+
+        String role = userDetails.getAuthorities().stream()
+                .findFirst()
+                .map(a -> a.getAuthority().replace("ROLE_", ""))
+                .orElse("");
+
+        return new LoginResponse("Bearer", token, role);
     }
 
     @PostMapping("/register")

@@ -76,16 +76,17 @@ Servicios:
 
 El backend crea automáticamente un usuario administrador si no existe.
 
-Valores por defecto para desarrollo:
+Valores por defecto para desarrollo local (pueden ser modificados en `.env.example`):
 
-- Correo: `superadmin@terrum.local`
-- Contraseña: `SuperAdmin123*`
+- Correo: El valor de `ADMIN_EMAIL`
+- Contraseña: El valor de `ADMIN_PASSWORD`
 
-En un ambiente real se deben cambiar usando `.env`:
+En un ambiente real de producción se deben definir contraseñas fuertes de forma segura usando `.env`:
 
 - `ADMIN_EMAIL`
 - `ADMIN_PASSWORD`
 - `JWT_SECRET`
+- `ALLOWED_ORIGINS`
 
 ## Prueba rápida de API
 
@@ -94,7 +95,7 @@ Login:
 ```bash
 curl -X POST http://localhost:8080/api/v1/auth/login \
   -H "Content-Type: application/json" \
-  -d '{"email":"superadmin@terrum.local","password":"SuperAdmin123*"}'
+  -d '{"email":"<TU_CORREO_ADMIN>","password":"<TU_PASSWORD_ADMIN>"}'
 ```
 
 ## Panel administrativo
@@ -177,10 +178,10 @@ URLs principales:
 - Swagger: `http://localhost:8080/swagger-ui.html`
 - Catálogo público: `http://localhost:8080/api/v1/public/projects`
 
-Usuario local:
+Usuario local inicial (ver configuración del `.env`):
 
-- Correo: `superadmin@terrum.local`
-- Contraseña: `SuperAdmin123*`
+- Correo: El valor de `ADMIN_EMAIL`
+- Contraseña: El valor de `ADMIN_PASSWORD`
 
 ### Flujo manual recomendado
 
@@ -266,8 +267,8 @@ curl -X POST http://localhost:8080/api/v1/admin/users \
   -H "Authorization: Bearer TU_TOKEN" \
   -d '{
     "fullName": "Vendedor Terrum",
-    "email": "vendedor@terrum.local",
-    "password": "Vendedor123*",
+    "email": "vendedor@tu-dominio.com",
+    "password": "VendedorPassword123*",
     "role": "VENDEDOR",
     "enabled": true
   }'
@@ -294,8 +295,8 @@ curl -X POST http://localhost:8080/api/v1/auth/register \
   -H "Content-Type: application/json" \
   -d '{
     "fullName": "Comprador Demo",
-    "email": "comprador@correo.com",
-    "password": "Comprador123*"
+    "email": "comprador@tu-dominio.com",
+    "password": "CompradorPassword123*"
   }'
 ```
 

@@ -4,15 +4,15 @@ services:
     container_name: terrum-postgres
     restart: unless-stopped
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:-terrum}
-      POSTGRES_USER: ${POSTGRES_USER:-terrum_user}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me}
+      POSTGRES_DB: ${POSTGRES_DB:-terrum_dev}
+      POSTGRES_USER: ${POSTGRES_USER:-terrum_dev_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-dev_password}
     ports:
       - "${POSTGRES_PORT:-5432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-terrum_user} -d ${POSTGRES_DB:-terrum}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-terrum_dev_user} -d ${POSTGRES_DB:-terrum_dev}"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -26,14 +26,14 @@ services:
       postgres:
         condition: service_healthy
     environment:
-      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
-      DATABASE_URL: ${DATABASE_URL:-jdbc:postgresql://postgres:5432/terrum}
-      DATABASE_USERNAME: ${DATABASE_USERNAME:-terrum_user}
-      DATABASE_PASSWORD: ${DATABASE_PASSWORD:-change_me}
-      JWT_SECRET: ${JWT_SECRET:-change-this-local-development-secret-with-at-least-32-characters}
+      SPRING_PROFILES_ACTIVE: dev
+      DATABASE_URL: ${DATABASE_URL:-jdbc:postgresql://postgres:5432/terrum_dev}
+      DATABASE_USERNAME: ${DATABASE_USERNAME:-terrum_dev_user}
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD:-dev_password}
+      JWT_SECRET: ${JWT_SECRET:-dev-local-secret-32-characters-min}
       JWT_EXPIRATION_MINUTES: ${JWT_EXPIRATION_MINUTES:-120}
-      ADMIN_EMAIL: ${ADMIN_EMAIL:-superadmin@terrum.local}
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-SuperAdmin123*}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@dev.local}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-DevAdmin123*}
     ports:
       - "${BACKEND_PORT:-8080}:8080"
 

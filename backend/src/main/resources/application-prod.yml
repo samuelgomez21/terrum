@@ -1,0 +1,20 @@
+# Configuración para el entorno de producción.
+# En este entorno, las variables críticas como DATABASE_PASSWORD y JWT_SECRET
+# NO DEBEN tener valores por defecto (fallbacks). Deben ser inyectadas desde
+# el entorno obligatoriamente, de lo contrario la aplicación fallará al arrancar.
+spring:
+  jpa:
+    hibernate:
+      ddl-auto: validate # En producción no creamos ni actualizamos esquema automáticamente, Flyway lo hace.
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+
+# En producción ALLOWED_ORIGINS es obligatorio.
+# Si la variable de entorno no está definida, Spring Boot no podrá resolver
+# el placeholder y la aplicación fallará de forma clara al arrancar.
+terrum:
+  security:
+    allowed-origins: ${ALLOWED_ORIGINS}

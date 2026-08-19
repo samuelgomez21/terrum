@@ -9,3 +9,11 @@ spring:
       ddl-auto: validate
   flyway:
     enabled: true
+
+terrum:
+  security:
+    jwt-secret: test-secret-key-that-is-at-least-32-characters-long
+    jwt-expiration-minutes: 60
+    admin-email: superadmin@terrum.local
+    admin-password: SuperAdmin123*
+    allowed-origins: http://localhost

@@ -30,6 +30,10 @@ import {
   type UserSummary,
 } from '../public-site/projectCatalogApi';
 
+function isValidUserRole(role: string): role is UserRole {
+  return ['SUPER_ADMIN', 'ADMIN_TERRUM', 'VENDEDOR', 'COMPRADOR'].includes(role);
+}
+
 const projectInitialForm = {
   name: '',
   location: '',
@@ -66,8 +70,12 @@ type UserFormState = typeof userInitialForm;
 
 export function AdminDashboard() {
   const [token, setToken] = useState(() => localStorage.getItem('terrum_access_token') ?? '');
-  const [email, setEmail] = useState('superadmin@terrum.local');
-  const [password, setPassword] = useState('SuperAdmin123*');
+  const [currentUserRole, setCurrentUserRole] = useState<UserRole | ''>(() => {
+    const saved = localStorage.getItem('terrum_user_role') ?? '';
+    return isValidUserRole(saved) ? saved : '';
+  });
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [activeModule, setActiveModule] = useState<ModuleKey>('overview');
   const [darkMode, setDarkMode] = useState(() => localStorage.getItem('terrum_theme') === 'dark');
   const [projectsPage, setProjectsPage] = useState<PageResponse<ProjectSummary> | null>(null);
@@ -156,8 +164,14 @@ export function AdminDashboard() {
     try {
       const response = await login(email, password);
       localStorage.setItem('terrum_access_token', response.accessToken);
+      if (isValidUserRole(response.role)) {
+        localStorage.setItem('terrum_user_role', response.role);
+        setCurrentUserRole(response.role);
+      } else {
+        setCurrentUserRole('');
+      }
       setToken(response.accessToken);
-      showMessage('success', 'Sesión iniciada como superadmin.');
+      showMessage('success', 'Sesión iniciada correctamente.');
     } catch {
       showMessage('error', 'Credenciales inválidas. Si cambiaste de base de datos, reinicia el backend para regenerar el superadmin.');
     } finally {
@@ -201,7 +215,9 @@ export function AdminDashboard() {
 
   function handleLogout() {
     localStorage.removeItem('terrum_access_token');
+    localStorage.removeItem('terrum_user_role');
     setToken('');
+    setCurrentUserRole('');
     setProjectsPage(null);
     setUsersPage(null);
     showMessage('info', 'Sesión cerrada.');
@@ -223,7 +239,7 @@ export function AdminDashboard() {
             <span className="eyebrow">Panel Terrum</span>
             <h1>Acceso operativo</h1>
             <p>
-              Entra como superadmin para crear vendedores, revisar compradores registrados y
+              Entra como administrador para crear vendedores, revisar compradores registrados y
               administrar los módulos principales de la plataforma.
             </p>
           </div>
@@ -309,6 +325,7 @@ export function AdminDashboard() {
         )}
         {activeModule === 'users' && (
           <UsersModule
+            currentUserRole={currentUserRole}
             usersPage={usersPage}
             form={userForm}
             filters={{ userSearch, userRole, userEnabled }}
@@ -452,6 +469,7 @@ function ProjectInputs({ form, setForm }: { form: ProjectFormState; setForm: Rea
 }
 
 function UsersModule(props: {
+  currentUserRole: UserRole | '';
   usersPage: PageResponse<UserSummary> | null;
   form: UserFormState;
   filters: { userSearch: string; userRole: UserRole | ''; userEnabled: string };
@@ -464,7 +482,7 @@ function UsersModule(props: {
   onPage: (page: number) => void;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
 }) {
-  const { usersPage, form, filters, isLoading, setForm, setUserSearch, setUserRole, setUserEnabled, onSearch, onPage, onSubmit } = props;
+  const { currentUserRole, usersPage, form, filters, isLoading, setForm, setUserSearch, setUserRole, setUserEnabled, onSearch, onPage, onSubmit } = props;
 
   function update<Key extends keyof UserFormState>(field: Key, value: UserFormState[Key]) {
     setForm((current) => ({ ...current, [field]: value }));
@@ -481,7 +499,7 @@ function UsersModule(props: {
           <input value={filters.userSearch} onChange={(event) => setUserSearch(event.target.value)} placeholder="Buscar por nombre o correo" />
           <select value={filters.userRole} onChange={(event) => setUserRole(event.target.value as UserRole | '')}>
             <option value="">Todos los roles</option>
-            <option value="SUPER_ADMIN">Superadmin</option>
+            {currentUserRole === 'SUPER_ADMIN' && <option value="SUPER_ADMIN">Superadmin</option>}
             <option value="ADMIN_TERRUM">Admin</option>
             <option value="VENDEDOR">Vendedor</option>
             <option value="COMPRADOR">Comprador</option>
@@ -512,7 +530,7 @@ function UsersModule(props: {
         <label>Nombre completo<input value={form.fullName} onChange={(event) => update('fullName', event.target.value)} required /></label>
         <label>Correo<input value={form.email} onChange={(event) => update('email', event.target.value)} type="email" required /></label>
         <label>Contraseña temporal<input value={form.password} onChange={(event) => update('password', event.target.value)} type="password" minLength={8} required /></label>
-        <label>Rol<select value={form.role} onChange={(event) => update('role', event.target.value as UserRole)}><option value="ADMIN_TERRUM">Admin Terrum</option><option value="VENDEDOR">Vendedor</option><option value="COMPRADOR">Comprador</option><option value="SUPER_ADMIN">Superadmin</option></select></label>
+        <label>Rol<select value={form.role} onChange={(event) => update('role', event.target.value as UserRole)}><option value="ADMIN_TERRUM">Admin Terrum</option><option value="VENDEDOR">Vendedor</option><option value="COMPRADOR">Comprador</option>{currentUserRole === 'SUPER_ADMIN' && <option value="SUPER_ADMIN">Superadmin</option>}</select></label>
         <label className="checkbox-field"><input checked={form.enabled} onChange={(event) => update('enabled', event.target.checked)} type="checkbox" /> Usuario activo</label>
         <button type="submit" disabled={isLoading}>{isLoading ? 'Creando...' : 'Crear usuario'}</button>
       </form>
