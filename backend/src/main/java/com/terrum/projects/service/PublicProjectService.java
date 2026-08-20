@@ -2,10 +2,19 @@ package com.terrum.projects.service;
 
 import com.terrum.projects.dto.PublicProjectCardResponse;
 import com.terrum.projects.dto.PublicProjectDetailResponse;
+import com.terrum.projects.dto.PublicProjectLotsResponse;
+import com.terrum.projects.dto.PublicLotResponse;
+import com.terrum.projects.entity.Lot;
 import com.terrum.projects.entity.LotStatus;
+import com.terrum.projects.entity.Project;
 import com.terrum.projects.entity.ProjectStatus;
+import com.terrum.projects.repository.LotRepository;
 import com.terrum.projects.repository.ProjectRepository;
 import com.terrum.shared.pagination.PageResponse;
+import java.math.BigDecimal;
+import java.util.Map;
+import java.util.stream.Collectors;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.web.server.ResponseStatusException;
@@ -17,9 +26,11 @@ import org.springframework.transaction.annotation.Transactional;
 public class PublicProjectService {
 
     private final ProjectRepository projectRepository;
+    private final LotRepository lotRepository;
 
-    public PublicProjectService(ProjectRepository projectRepository) {
+    public PublicProjectService(ProjectRepository projectRepository, LotRepository lotRepository) {
         this.projectRepository = projectRepository;
+        this.lotRepository = lotRepository;
     }
 
     @Transactional(readOnly = true)
@@ -55,6 +66,63 @@ public class PublicProjectService {
     public PublicProjectDetailResponse findPublicProjectBySlug(String slug) {
         return projectRepository.findPublicDetailBySlug(slug, LotStatus.AVAILABLE)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Proyecto no encontrado"));
+    }
+
+    @Transactional(readOnly = true)
+    public PublicProjectLotsResponse findPublicLotsByProjectSlug(
+            String slug,
+            LotStatus status,
+            BigDecimal areaMin,
+            BigDecimal areaMax,
+            BigDecimal priceMin,
+            BigDecimal priceMax,
+            String search,
+            int page,
+            int size
+    ) {
+        int safePage = Math.max(page, 0);
+        int safeSize = Math.clamp(size, 1, 24);
+        String cleanSearch = clean(search);
+
+        Page<Lot> lots = lotRepository.searchPublicLots(
+                slug,
+                status,
+                areaMin,
+                areaMax,
+                priceMin,
+                priceMax,
+                cleanSearch,
+                PageRequest.of(safePage, safeSize, Sort.by(Sort.Order.asc("code"), Sort.Order.asc("id")))
+        );
+
+        if (lots.isEmpty() && safePage == 0) {
+            projectRepository.findPublicDetailBySlug(slug, LotStatus.AVAILABLE)
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Proyecto no encontrado"));
+        }
+
+        Project project = lots.stream()
+                .findFirst()
+                .map(Lot::getProject)
+                .orElseGet(() -> projectRepository.findBySlugAndPublishedTrue(slug)
+                        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Proyecto no encontrado")));
+
+        Map<LotStatus, Long> counts = project.getLots().stream()
+                .collect(Collectors.groupingBy(Lot::getStatus, Collectors.counting()));
+
+        PageResponse<PublicLotResponse> lotPage = PageResponse.from(lots.map(this::toPublicLotResponse));
+        return new PublicProjectLotsResponse(
+                project.getId(),
+                project.getSlug(),
+                project.getName(),
+                counts.getOrDefault(LotStatus.AVAILABLE, 0L),
+                counts.getOrDefault(LotStatus.RESERVED, 0L),
+                counts.getOrDefault(LotStatus.SOLD, 0L),
+                lotPage
+        );
+    }
+
+    private PublicLotResponse toPublicLotResponse(Lot lot) {
+        return new PublicLotResponse(lot.getId(), lot.getCode(), lot.getAreaSquareMeters(), lot.getPrice(), lot.getStatus());
     }
 
     private String clean(String value) {

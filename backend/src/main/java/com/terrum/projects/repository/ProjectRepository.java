@@ -19,10 +19,17 @@ public interface ProjectRepository extends JpaRepository<Project, Long> {
     boolean existsBySlug(String slug);
 
     @EntityGraph(attributePaths = "lots")
+    Optional<Project> findBySlugAndPublishedTrue(String slug);
+
+    @EntityGraph(attributePaths = "lots")
     List<Project> findAllByOrderByNameAsc();
 
     @EntityGraph(attributePaths = "lots")
     List<Project> findByIdIn(List<Long> ids);
+
+    @EntityGraph(attributePaths = "lots")
+    @Query("select p from Project p where p.id = :id")
+    Optional<Project> findWithLotsById(@Param("id") Long id);
 
     @Query("""
             select p.id from Project p

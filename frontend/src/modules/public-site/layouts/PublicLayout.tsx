@@ -38,9 +38,6 @@ export function PublicLayout() {
               {item.label}
             </NavLink>
           ))}
-          <NavLink className="admin-access-link" to="/admin/login" onClick={() => setIsMenuOpen(false)}>
-            Acceso equipo
-          </NavLink>
         </nav>
       </header>
 
@@ -58,7 +55,7 @@ export function PublicLayout() {
           <Link to="/contacto">Contacto</Link>
           <a href={buildWhatsappUrl('Hola Terrum, quiero información sobre proyectos campestres.')} target="_blank" rel="noreferrer">WhatsApp</a>
           <a href={publicContactLinks.instagramUrl} target="_blank" rel="noreferrer">Instagram</a>
-          <Link to="/admin/login">Acceso equipo</Link>
+          <Link to="/admin/login">Acceso administrativo</Link>
         </nav>
       </footer>
 

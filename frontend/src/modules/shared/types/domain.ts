@@ -9,6 +9,21 @@ export type LotSummary = {
   status: LotStatus;
 };
 
+export type AdminLot = LotSummary & {
+  projectId: number;
+  projectName: string;
+};
+
+export type PublicProjectLots = {
+  projectId: number;
+  projectSlug: string;
+  projectName: string;
+  availableLots: number;
+  reservedLots: number;
+  soldLots: number;
+  lots: PageResponse<LotSummary>;
+};
+
 export type ProjectSummary = {
   id: number;
   slug: string;
@@ -56,6 +71,55 @@ export type CreateProjectPayload = {
     price: number;
     status: LotStatus;
   }>;
+};
+
+export type UpdateProjectPayload = Omit<CreateProjectPayload, 'status' | 'lots'>;
+
+export type UpsertLotPayload = {
+  code: string;
+  areaSquareMeters: number;
+  price: number;
+  status: LotStatus;
+};
+
+export type LeadStatus = 'NEW' | 'CONTACTED' | 'INTERESTED' | 'DISCARDED';
+
+export type CreateLeadPayload = {
+  fullName: string;
+  phone: string;
+  email?: string;
+  message?: string;
+  source?: string;
+  projectId?: number;
+  lotId?: number;
+};
+
+export type PublicLeadResponse = {
+  id: number;
+  message: string;
+};
+
+export type AdminLead = {
+  id: number;
+  fullName: string;
+  phone: string;
+  email: string | null;
+  message: string | null;
+  source: string;
+  status: LeadStatus;
+  projectId: number | null;
+  projectName: string | null;
+  lotId: number | null;
+  lotCode: string | null;
+  createdAt: string;
+};
+
+export type AdminDashboard = {
+  totalProjects: number;
+  availableLots: number;
+  reservedLots: number;
+  soldLots: number;
+  newLeads: number;
 };
 
 export type UserRole = 'SUPER_ADMIN' | 'ADMIN_TERRUM' | 'VENDEDOR' | 'COMPRADOR';

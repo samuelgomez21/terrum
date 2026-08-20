@@ -1,5 +1,5 @@
 import { apiRequest } from '../../shared/api/httpClient';
-import type { CreateProjectPayload, PageResponse, ProjectStatus, ProjectSummary } from '../../shared/types/domain';
+import type { AdminDashboard, AdminLot, CreateProjectPayload, LotStatus, PageResponse, ProjectStatus, ProjectSummary, UpdateProjectPayload, UpsertLotPayload } from '../../shared/types/domain';
 
 export function createProject(token: string, payload: CreateProjectPayload, onUnauthorized?: () => void): Promise<ProjectSummary> {
   return apiRequest<ProjectSummary>('/admin/projects', {
@@ -20,4 +20,37 @@ export function getAdminProjects(
   params.set('size', String(filters.size ?? 10));
 
   return apiRequest<PageResponse<ProjectSummary>>(`/admin/projects?${params.toString()}`, {}, { token, onUnauthorized });
+}
+
+export function getAdminDashboard(token: string, onUnauthorized?: () => void): Promise<AdminDashboard> {
+  return apiRequest<AdminDashboard>('/admin/projects/dashboard', {}, { token, onUnauthorized });
+}
+
+export function getAdminProject(token: string, id: number, onUnauthorized?: () => void): Promise<ProjectSummary> {
+  return apiRequest<ProjectSummary>(`/admin/projects/${id}`, {}, { token, onUnauthorized });
+}
+
+export function updateProject(token: string, id: number, payload: UpdateProjectPayload, onUnauthorized?: () => void): Promise<ProjectSummary> {
+  return apiRequest<ProjectSummary>(`/admin/projects/${id}`, { method: 'PUT', body: JSON.stringify(payload) }, { token, onUnauthorized });
+}
+
+export function getAdminLots(token: string, projectId: number, filters: { search?: string; status?: LotStatus | ''; page?: number; size?: number }, onUnauthorized?: () => void): Promise<PageResponse<AdminLot>> {
+  const params = new URLSearchParams();
+  if (filters.search) params.set('search', filters.search);
+  if (filters.status) params.set('status', filters.status);
+  params.set('page', String(filters.page ?? 0));
+  params.set('size', String(filters.size ?? 10));
+  return apiRequest<PageResponse<AdminLot>>(`/admin/projects/${projectId}/lots?${params.toString()}`, {}, { token, onUnauthorized });
+}
+
+export function createLot(token: string, projectId: number, payload: UpsertLotPayload, onUnauthorized?: () => void): Promise<AdminLot> {
+  return apiRequest<AdminLot>(`/admin/projects/${projectId}/lots`, { method: 'POST', body: JSON.stringify(payload) }, { token, onUnauthorized });
+}
+
+export function updateLot(token: string, lotId: number, payload: UpsertLotPayload, onUnauthorized?: () => void): Promise<AdminLot> {
+  return apiRequest<AdminLot>(`/admin/lots/${lotId}`, { method: 'PUT', body: JSON.stringify(payload) }, { token, onUnauthorized });
+}
+
+export function updateLotStatus(token: string, lotId: number, status: LotStatus, onUnauthorized?: () => void): Promise<AdminLot> {
+  return apiRequest<AdminLot>(`/admin/lots/${lotId}/status`, { method: 'PATCH', body: JSON.stringify({ status }) }, { token, onUnauthorized });
 }

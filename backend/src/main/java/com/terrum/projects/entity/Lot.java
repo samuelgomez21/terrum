@@ -51,6 +51,10 @@ public class Lot {
         return id;
     }
 
+    public Project getProject() {
+        return project;
+    }
+
     public void setProject(Project project) {
         this.project = project;
     }

@@ -1,4 +1,4 @@
-import type { LotStatus, ProjectStatus, UserRole } from '../types/domain';
+import type { LeadStatus, LotStatus, ProjectStatus, UserRole } from '../types/domain';
 
 export function formatCurrency(value: number) {
   return new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(value);
@@ -18,6 +18,10 @@ export function getLotStatusLabel(status: LotStatus) {
 
 export function getRoleLabel(role: UserRole) {
   return { SUPER_ADMIN: 'Superadmin', ADMIN_TERRUM: 'Admin', VENDEDOR: 'Vendedor', COMPRADOR: 'Comprador' }[role];
+}
+
+export function getLeadStatusLabel(status: LeadStatus) {
+  return { NEW: 'Nuevo', CONTACTED: 'Contactado', INTERESTED: 'Interesado', DISCARDED: 'Descartado' }[status];
 }
 
 export function isValidUserRole(role: string): role is UserRole {

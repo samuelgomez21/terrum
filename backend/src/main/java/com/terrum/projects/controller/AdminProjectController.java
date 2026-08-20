@@ -1,14 +1,18 @@
 package com.terrum.projects.controller;
 
+import com.terrum.projects.dto.AdminDashboardResponse;
 import com.terrum.projects.dto.CreateProjectRequest;
 import com.terrum.projects.dto.ProjectSummaryResponse;
+import com.terrum.projects.dto.UpdateProjectRequest;
 import com.terrum.projects.entity.ProjectStatus;
 import com.terrum.projects.service.AdminProjectService;
 import com.terrum.shared.pagination.PageResponse;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -35,9 +39,24 @@ public class AdminProjectController {
         return adminProjectService.findProjects(search, status, page, size);
     }
 
+    @GetMapping("/dashboard")
+    AdminDashboardResponse getDashboard() {
+        return adminProjectService.getDashboard();
+    }
+
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     ProjectSummaryResponse createProject(@Valid @RequestBody CreateProjectRequest request) {
         return adminProjectService.createProject(request);
+    }
+
+    @GetMapping("/{id}")
+    ProjectSummaryResponse findProjectById(@PathVariable Long id) {
+        return adminProjectService.findProjectById(id);
+    }
+
+    @PutMapping("/{id}")
+    ProjectSummaryResponse updateProject(@PathVariable Long id, @Valid @RequestBody UpdateProjectRequest request) {
+        return adminProjectService.updateProject(id, request);
     }
 }

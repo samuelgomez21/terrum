@@ -1,6 +1,7 @@
 package com.terrum.projects.controller;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -87,6 +88,49 @@ class AdminProjectControllerTest {
                                 """))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error").value("Validacion fallida"));
+    }
+
+    @Test
+    void shouldGetAndUpdateProjectWithoutRegeneratingSlug() throws Exception {
+        String token = loginAndGetToken();
+        String response = mockMvc.perform(post("/api/v1/admin/projects")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(uniqueProjectPayload()))
+                .andExpect(status().isCreated())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        JsonNode json = objectMapper.readTree(response);
+        Long id = json.get("id").asLong();
+        String slug = json.get("slug").asText();
+
+        mockMvc.perform(get("/api/v1/admin/projects/{id}", id).header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.slug").value(slug));
+
+        mockMvc.perform(put("/api/v1/admin/projects/{id}", id)
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "name": "Nombre Editado P1C",
+                                  "location": "Pereira, Risaralda",
+                                  "description": "Proyecto editado desde admin.",
+                                  "shortDescription": "Resumen editado.",
+                                  "startingPrice": 99000000,
+                                  "areaRange": "900 m2 - 1400 m2",
+                                  "featured": true,
+                                  "published": true,
+                                  "sortOrder": 2,
+                                  "mainImageUrl": "https://example.com/editado.jpg",
+                                  "metaTitle": "Editado P1C",
+                                  "metaDescription": "Meta editada P1C"
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Nombre Editado P1C"))
+                .andExpect(jsonPath("$.slug").value(slug));
     }
 
     private String loginAndGetToken() throws Exception {

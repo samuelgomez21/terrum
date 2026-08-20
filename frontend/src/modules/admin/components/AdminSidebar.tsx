@@ -1,10 +1,11 @@
 import { NavLink } from 'react-router-dom';
-import { Building2, LayoutDashboard, MapPinned, Users } from 'lucide-react';
+import { Building2, LayoutDashboard, MapPinned, Users, Contact } from 'lucide-react';
 import { TerrumBrand } from '../../shared/components/TerrumBrand';
 
 const adminNavItems = [
   { to: '/admin', label: 'Resumen', icon: LayoutDashboard, end: true },
   { to: '/admin/proyectos', label: 'Proyectos', icon: MapPinned },
+  { to: '/admin/leads', label: 'Leads', icon: Contact },
   { to: '/admin/usuarios', label: 'Usuarios', icon: Users },
 ];
 

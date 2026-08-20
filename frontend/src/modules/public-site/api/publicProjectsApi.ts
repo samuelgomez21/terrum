@@ -1,5 +1,5 @@
 import { apiRequest } from '../../shared/api/httpClient';
-import type { PageResponse, ProjectStatus, PublicProjectCard, PublicProjectDetail } from '../../shared/types/domain';
+import type { LotStatus, PageResponse, ProjectStatus, PublicProjectCard, PublicProjectDetail, PublicProjectLots } from '../../shared/types/domain';
 
 export type PublicProjectFilters = {
   search?: string;
@@ -24,4 +24,21 @@ export function getPublicProjects(filters: PublicProjectFilters = {}): Promise<P
 
 export function getPublicProjectBySlug(slug: string): Promise<PublicProjectDetail> {
   return apiRequest<PublicProjectDetail>(`/public/projects/${encodeURIComponent(slug)}`);
+}
+
+export function getPublicProjectLots(
+  slug: string,
+  filters: { status?: LotStatus | ''; areaMin?: string; areaMax?: string; priceMin?: string; priceMax?: string; search?: string; page?: number; size?: number } = {},
+): Promise<PublicProjectLots> {
+  const params = new URLSearchParams();
+  if (filters.status) params.set('status', filters.status);
+  if (filters.areaMin) params.set('areaMin', filters.areaMin);
+  if (filters.areaMax) params.set('areaMax', filters.areaMax);
+  if (filters.priceMin) params.set('priceMin', filters.priceMin);
+  if (filters.priceMax) params.set('priceMax', filters.priceMax);
+  if (filters.search) params.set('search', filters.search);
+  params.set('page', String(filters.page ?? 0));
+  params.set('size', String(filters.size ?? 12));
+
+  return apiRequest<PublicProjectLots>(`/public/projects/${encodeURIComponent(slug)}/lots?${params.toString()}`);
 }

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Camera, MessageCircle } from 'lucide-react';
 import { buildWhatsappUrl, publicContactLinks } from '../config/contactLinks';
 import { setPageMetadata } from '../../shared/utils/seo';
+import { InterestForm } from '../components/InterestForm';
 
 export function ContactPage() {
   useEffect(() => {
@@ -15,7 +16,7 @@ export function ContactPage() {
         <span className="eyebrow">Contacto</span>
         <h1>Hablemos del proyecto que tienes en mente.</h1>
         <p>
-          Este espacio queda preparado para conectar canales reales de atención y, más adelante, el módulo de leads. Por ahora no se simula envío de formularios.
+          Déjanos tus datos y el equipo comercial de Terrum podrá contactarte sin necesidad de crear una cuenta.
         </p>
       </div>
       <div className="info-panel">
@@ -31,6 +32,7 @@ export function ContactPage() {
           <Link className="secondary-action" to="/proyectos">Ver proyectos disponibles</Link>
         </div>
       </div>
+      <InterestForm defaultMessage="Quiero información comercial sobre proyectos campestres Terrum." />
     </section>
   );
 }
