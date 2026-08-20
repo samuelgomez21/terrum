@@ -623,3 +623,87 @@
   .floating-contact-actions a { width: 43px; height: 43px; }
   .hero-image-frame { min-height: 260px; }
 }
+.interest-form,
+.lot-filters,
+.availability-summary,
+.lot-card {
+  border: 1px solid rgba(53, 64, 36, 0.12);
+  border-radius: 24px;
+  background: rgba(255, 252, 246, 0.9);
+  box-shadow: 0 18px 48px rgba(55, 45, 25, 0.08);
+}
+
+.interest-form {
+  display: grid;
+  gap: 14px;
+  padding: clamp(18px, 4vw, 28px);
+}
+
+.interest-form label,
+.lot-filters label {
+  display: grid;
+  gap: 7px;
+  color: #354024;
+  font-weight: 780;
+}
+
+.interest-form input,
+.interest-form textarea,
+.lot-filters input,
+.lot-filters select {
+  width: 100%;
+  border: 1px solid rgba(53, 64, 36, 0.16);
+  border-radius: 14px;
+  padding: 12px 13px;
+  background: #fffaf1;
+  color: #202416;
+}
+
+.interest-form textarea { min-height: 110px; resize: vertical; }
+.form-feedback.success { color: #2f6c33; font-weight: 800; }
+.form-feedback.error { color: #a33a28; font-weight: 800; }
+
+.project-lots-page { padding: clamp(26px, 6vw, 64px) 0; }
+.lots-heading { max-width: 760px; }
+
+.availability-summary {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  padding: 14px;
+  margin: 18px 0;
+}
+
+.availability-summary article { padding: 14px; border-radius: 18px; background: rgba(78, 97, 58, 0.08); }
+.availability-summary span { display: block; color: #565b48; font-weight: 760; }
+.availability-summary strong { color: #26311f; font-size: 1.6rem; }
+
+.lot-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  align-items: end;
+  padding: 16px;
+  margin-bottom: 20px;
+}
+
+.lots-layout { display: grid; gap: 22px; }
+.lot-card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; }
+.lot-card { display: grid; gap: 12px; padding: 18px; }
+.lot-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.status-pill { width: fit-content; border-radius: 999px; padding: 6px 10px; background: rgba(53, 64, 36, 0.1); color: #354024; font-weight: 850; }
+.status-pill.available { background: rgba(47, 108, 51, 0.12); color: #2f6c33; }
+.status-pill.reserved { background: rgba(168, 114, 42, 0.14); color: #87581f; }
+.status-pill.sold { background: rgba(91, 91, 91, 0.14); color: #4a4a4a; }
+.public-pagination { margin-top: 18px; }
+
+@media (min-width: 920px) {
+  .lots-layout { grid-template-columns: minmax(0, 1fr) 360px; align-items: start; }
+  .interest-form.compact { position: sticky; top: 105px; }
+}
+
+@media (max-width: 620px) {
+  .availability-summary { grid-template-columns: 1fr; }
+  .lot-actions .primary-action,
+  .lot-actions .secondary-action { width: 100%; justify-content: center; }
+}

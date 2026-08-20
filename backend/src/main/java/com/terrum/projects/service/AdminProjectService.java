@@ -1,14 +1,19 @@
 package com.terrum.projects.service;
 
+import com.terrum.leads.entity.LeadStatus;
+import com.terrum.leads.repository.LeadRepository;
+import com.terrum.projects.dto.AdminDashboardResponse;
 import com.terrum.projects.dto.CreateLotRequest;
 import com.terrum.projects.dto.CreateProjectRequest;
 import com.terrum.projects.dto.LotSummaryResponse;
 import com.terrum.projects.dto.ProjectSummaryResponse;
+import com.terrum.projects.dto.UpdateProjectRequest;
 import com.terrum.projects.entity.Lot;
 import com.terrum.projects.entity.LotStatus;
 import com.terrum.projects.entity.Project;
 import com.terrum.projects.entity.ProjectStatus;
 import com.terrum.projects.repository.ProjectRepository;
+import com.terrum.projects.repository.LotRepository;
 import com.terrum.shared.pagination.PageResponse;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -22,15 +27,26 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.http.HttpStatus;
 
 @Service
 public class AdminProjectService {
 
     private final ProjectRepository projectRepository;
+    private final LotRepository lotRepository;
+    private final LeadRepository leadRepository;
     private final ProjectSlugService projectSlugService;
 
-    public AdminProjectService(ProjectRepository projectRepository, ProjectSlugService projectSlugService) {
+    public AdminProjectService(
+            ProjectRepository projectRepository,
+            LotRepository lotRepository,
+            LeadRepository leadRepository,
+            ProjectSlugService projectSlugService
+    ) {
         this.projectRepository = projectRepository;
+        this.lotRepository = lotRepository;
+        this.leadRepository = leadRepository;
         this.projectSlugService = projectSlugService;
     }
 
@@ -76,6 +92,45 @@ public class AdminProjectService {
 
         Project savedProject = projectRepository.save(project);
         return toResponse(savedProject);
+    }
+
+    @Transactional(readOnly = true)
+    public ProjectSummaryResponse findProjectById(Long id) {
+        Project project = projectRepository.findWithLotsById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Proyecto no encontrado"));
+        return toResponse(project);
+    }
+
+    @Transactional
+    public ProjectSummaryResponse updateProject(Long id, UpdateProjectRequest request) {
+        Project project = projectRepository.findWithLotsById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Proyecto no encontrado"));
+
+        project.setName(request.name().trim());
+        project.setLocation(request.location().trim());
+        project.setDescription(request.description().trim());
+        project.setShortDescription(cleanNullable(request.shortDescription()));
+        project.setStartingPrice(request.startingPrice());
+        project.setAreaRange(request.areaRange().trim());
+        project.setFeatured(Boolean.TRUE.equals(request.featured()));
+        project.setPublished(Boolean.TRUE.equals(request.published()));
+        project.setSortOrder(request.sortOrder() == null ? 0 : Math.max(request.sortOrder(), 0));
+        project.setMainImageUrl(cleanNullable(request.mainImageUrl()));
+        project.setMetaTitle(cleanNullable(request.metaTitle()));
+        project.setMetaDescription(cleanNullable(request.metaDescription()));
+
+        return toResponse(project);
+    }
+
+    @Transactional(readOnly = true)
+    public AdminDashboardResponse getDashboard() {
+        return new AdminDashboardResponse(
+                projectRepository.count(),
+                lotRepository.countByStatus(LotStatus.AVAILABLE),
+                lotRepository.countByStatus(LotStatus.RESERVED),
+                lotRepository.countByStatus(LotStatus.SOLD),
+                leadRepository.countByStatus(LeadStatus.NEW)
+        );
     }
 
     private ProjectSummaryResponse toResponse(Project project) {

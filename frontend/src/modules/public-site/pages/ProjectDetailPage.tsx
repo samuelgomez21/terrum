@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, MapPin, MessageCircle } from 'lucide-react';
 import { getPublicProjectBySlug } from '../api/publicProjectsApi';
 import { buildWhatsappUrl } from '../config/contactLinks';
+import { InterestForm } from '../components/InterestForm';
 import { FeedbackState } from '../../shared/components/FeedbackState';
 import { ApiError } from '../../shared/api/httpClient';
 import type { PublicProjectDetail } from '../../shared/types/domain';
@@ -79,6 +80,7 @@ export function ProjectDetailPage() {
               <MessageCircle size={18} aria-hidden="true" /> Preguntar por WhatsApp
             </a>
             <Link className="secondary-action" to="/proyectos">Ver catálogo</Link>
+            <Link className="secondary-action" to={`/proyectos/${project.slug}/lotes`}>Ver lotes</Link>
           </div>
         </div>
       </section>
@@ -95,6 +97,9 @@ export function ProjectDetailPage() {
           <h2>Información comercial del proyecto</h2>
           <p>{project.description}</p>
         </div>
+      </section>
+      <section className="content-card project-interest-card">
+        <InterestForm projectId={project.id} projectName={project.name} defaultMessage={`Quiero información sobre ${project.name}.`} />
       </section>
     </article>
   );

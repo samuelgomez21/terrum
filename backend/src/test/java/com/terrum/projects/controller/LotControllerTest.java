@@ -1,0 +1,97 @@
+package com.terrum.projects.controller;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+class LotControllerTest {
+
+    @Autowired MockMvc mockMvc;
+    @Autowired ObjectMapper objectMapper;
+
+    @Test
+    void shouldListPublicLotsWithPaginationAndAvailableFilter() throws Exception {
+        mockMvc.perform(get("/api/v1/public/projects/project-1/lots").param("status", "AVAILABLE").param("page", "0").param("size", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.projectName").value("Reserva Terrum Quimbaya"))
+                .andExpect(jsonPath("$.lots.size").value(1))
+                .andExpect(jsonPath("$.lots.totalElements").value(2))
+                .andExpect(jsonPath("$.lots.content[0].status").value("AVAILABLE"));
+    }
+
+    @Test
+    void shouldNotExposeLotsForUnpublishedProject() throws Exception {
+        String token = loginAndGetToken();
+        String response = createProject(token, "Proyecto Lotes Oculto", "PLO-01", false).andReturn().getResponse().getContentAsString();
+        String slug = objectMapper.readTree(response).get("slug").asText();
+
+        mockMvc.perform(get("/api/v1/public/projects/{slug}/lots", slug))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void shouldCreateEditAndChangeLotStatusAsAdmin() throws Exception {
+        String token = loginAndGetToken();
+        Long projectId = objectMapper.readTree(createProject(token, "Proyecto Admin Lotes", "PAL-01", true).andReturn().getResponse().getContentAsString()).get("id").asLong();
+
+        String created = mockMvc.perform(post("/api/v1/admin/projects/{projectId}/lots", projectId)
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"code\":\"PAL-02\",\"areaSquareMeters\":1300,\"price\":120000000,\"status\":\"AVAILABLE\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.code").value("PAL-02"))
+                .andReturn().getResponse().getContentAsString();
+        Long lotId = objectMapper.readTree(created).get("id").asLong();
+
+        mockMvc.perform(post("/api/v1/admin/projects/{projectId}/lots", projectId)
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"code\":\"PAL-02\",\"areaSquareMeters\":1400,\"price\":130000000,\"status\":\"AVAILABLE\"}"))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(put("/api/v1/admin/lots/{lotId}", lotId)
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"code\":\"PAL-03\",\"areaSquareMeters\":1400,\"price\":130000000,\"status\":\"AVAILABLE\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value("PAL-03"));
+
+        mockMvc.perform(patch("/api/v1/admin/lots/{lotId}/status", lotId)
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\":\"SOLD\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("SOLD"));
+    }
+
+    private org.springframework.test.web.servlet.ResultActions createProject(String token, String name, String lotCode, boolean published) throws Exception {
+        return mockMvc.perform(post("/api/v1/admin/projects")
+                .header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"name":"%s","location":"Armenia, Quindio","description":"Proyecto de prueba P1C.","status":"ACTIVE","startingPrice":100000000,"areaRange":"1000 m2 - 1500 m2","published":%s,"lots":[{"code":"%s","areaSquareMeters":1000,"price":100000000,"status":"AVAILABLE"}]}
+                        """.formatted(name, published, lotCode)))
+                .andExpect(status().isCreated());
+    }
+
+    private String loginAndGetToken() throws Exception {
+        String response = mockMvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON).content("{\"email\":\"superadmin@terrum.local\",\"password\":\"SuperAdmin123*\"}"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        return objectMapper.readTree(response).get("accessToken").asText();
+    }
+}
