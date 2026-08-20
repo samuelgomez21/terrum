@@ -1,4 +1,11 @@
+import { useEffect } from 'react';
+import { setPageMetadata } from '../../shared/utils/seo';
+
 export function AboutPage() {
+  useEffect(() => {
+    setPageMetadata('Nosotros | Terrum Inversiones', 'Conoce el enfoque comercial e inmobiliario de Terrum Inversiones.');
+  }, []);
+
   return (
     <section className="simple-page about-page">
       <div className="page-heading">

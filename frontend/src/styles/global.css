@@ -1,4 +1,11 @@
 :root {
+  --terrum-olive: #354024;
+  --terrum-olive-soft: #667052;
+  --terrum-earth: #9a5f2e;
+  --terrum-earth-soft: #c98a45;
+  --terrum-ink: #202416;
+  --terrum-surface: #fffaf1;
+  --terrum-background: #f6f1e8;
   color: #202416;
   background: #f6f1e8;
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;

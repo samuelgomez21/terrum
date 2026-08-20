@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
 import { Camera, Menu, MessageCircle, X } from 'lucide-react';
 import { buildWhatsappUrl, publicContactLinks } from '../config/contactLinks';
+import { TerrumBrand } from '../../shared/components/TerrumBrand';
 
 const navItems = [
   { to: '/', label: 'Inicio' },
@@ -16,9 +17,8 @@ export function PublicLayout() {
   return (
     <div className="public-shell">
       <header className="public-header">
-        <Link className="brand" to="/" aria-label="Terrum inicio" onClick={() => setIsMenuOpen(false)}>
-          <span className="brand-mark">T</span>
-          <span>Terrum</span>
+        <Link className="brand" to="/" aria-label="Terrum Inversiones inicio" onClick={() => setIsMenuOpen(false)}>
+          <TerrumBrand context="public-header" />
         </Link>
 
         <button
@@ -50,7 +50,7 @@ export function PublicLayout() {
 
       <footer className="public-footer">
         <div className="footer-brand-block">
-          <strong>Terrum</strong>
+          <TerrumBrand context="public-footer" />
           <p>Proyectos y lotes campestres para invertir con más calma, claridad y acompañamiento.</p>
         </div>
         <nav className="footer-links" aria-label="Enlaces secundarios">

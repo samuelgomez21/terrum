@@ -11,14 +11,29 @@ export type LotSummary = {
 
 export type ProjectSummary = {
   id: number;
+  slug: string;
   name: string;
   location: string;
+  shortDescription: string | null;
   description: string;
   status: ProjectStatus;
   startingPrice: number;
   areaRange: string;
   availableLots: number;
+  mainImageUrl: string | null;
+  featured: boolean;
+  published?: boolean;
+  sortOrder?: number;
+  metaTitle?: string | null;
+  metaDescription?: string | null;
   lots: LotSummary[];
+};
+
+export type PublicProjectCard = Omit<ProjectSummary, 'description' | 'lots' | 'published' | 'sortOrder' | 'metaTitle' | 'metaDescription'>;
+
+export type PublicProjectDetail = Omit<ProjectSummary, 'lots' | 'published' | 'sortOrder'> & {
+  metaTitle: string | null;
+  metaDescription: string | null;
 };
 
 export type CreateProjectPayload = {
@@ -28,6 +43,13 @@ export type CreateProjectPayload = {
   status: ProjectStatus;
   startingPrice: number;
   areaRange: string;
+  shortDescription?: string;
+  featured?: boolean;
+  published?: boolean;
+  sortOrder?: number;
+  mainImageUrl?: string;
+  metaTitle?: string;
+  metaDescription?: string;
   lots: Array<{
     code: string;
     areaSquareMeters: number;

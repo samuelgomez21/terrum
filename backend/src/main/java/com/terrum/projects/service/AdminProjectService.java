@@ -2,13 +2,17 @@ package com.terrum.projects.service;
 
 import com.terrum.projects.dto.CreateLotRequest;
 import com.terrum.projects.dto.CreateProjectRequest;
+import com.terrum.projects.dto.LotSummaryResponse;
 import com.terrum.projects.dto.ProjectSummaryResponse;
 import com.terrum.projects.entity.Lot;
+import com.terrum.projects.entity.LotStatus;
 import com.terrum.projects.entity.Project;
 import com.terrum.projects.entity.ProjectStatus;
 import com.terrum.projects.repository.ProjectRepository;
 import com.terrum.shared.pagination.PageResponse;
+import java.util.Comparator;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
@@ -23,11 +27,11 @@ import org.springframework.transaction.annotation.Transactional;
 public class AdminProjectService {
 
     private final ProjectRepository projectRepository;
-    private final PublicProjectService publicProjectService;
+    private final ProjectSlugService projectSlugService;
 
-    public AdminProjectService(ProjectRepository projectRepository, PublicProjectService publicProjectService) {
+    public AdminProjectService(ProjectRepository projectRepository, ProjectSlugService projectSlugService) {
         this.projectRepository = projectRepository;
-        this.publicProjectService = publicProjectService;
+        this.projectSlugService = projectSlugService;
     }
 
     @Transactional(readOnly = true)
@@ -45,7 +49,7 @@ public class AdminProjectService {
         Map<Long, Project> projectsById = projectRepository.findByIdIn(projectIds.getContent()).stream()
                 .collect(Collectors.toMap(Project::getId, Function.identity()));
 
-        return PageResponse.from(projectIds.map(id -> publicProjectService.toResponse(projectsById.get(id))));
+        return PageResponse.from(projectIds.map(id -> toResponse(projectsById.get(id))));
     }
 
     @Transactional
@@ -54,16 +58,61 @@ public class AdminProjectService {
 
         Project project = new Project();
         project.setName(request.name().trim());
+        project.setSlug(projectSlugService.generateUniqueSlug(request.name()));
         project.setLocation(request.location().trim());
         project.setDescription(request.description().trim());
+        project.setShortDescription(cleanNullable(request.shortDescription()));
         project.setStatus(request.status());
         project.setStartingPrice(request.startingPrice());
         project.setAreaRange(request.areaRange().trim());
+        project.setFeatured(Boolean.TRUE.equals(request.featured()));
+        project.setPublished(request.published() == null || request.published());
+        project.setSortOrder(request.sortOrder() == null ? 0 : Math.max(request.sortOrder(), 0));
+        project.setMainImageUrl(cleanNullable(request.mainImageUrl()));
+        project.setMetaTitle(cleanNullable(request.metaTitle()));
+        project.setMetaDescription(cleanNullable(request.metaDescription()));
 
         request.lots().forEach(lotRequest -> project.addLot(toLot(lotRequest)));
 
         Project savedProject = projectRepository.save(project);
-        return publicProjectService.toResponse(savedProject);
+        return toResponse(savedProject);
+    }
+
+    private ProjectSummaryResponse toResponse(Project project) {
+        List<LotSummaryResponse> lots = project.getLots().stream()
+                .sorted(Comparator.comparing(Lot::getCode))
+                .map(lot -> new LotSummaryResponse(
+                        lot.getId(),
+                        lot.getCode(),
+                        lot.getAreaSquareMeters(),
+                        lot.getPrice(),
+                        lot.getStatus()
+                ))
+                .toList();
+
+        long availableLots = lots.stream()
+                .filter(lot -> lot.status() == LotStatus.AVAILABLE)
+                .count();
+
+        return new ProjectSummaryResponse(
+                project.getId(),
+                project.getSlug(),
+                project.getName(),
+                project.getLocation(),
+                project.getShortDescription(),
+                project.getDescription(),
+                project.getStatus(),
+                project.getStartingPrice(),
+                project.getAreaRange(),
+                availableLots,
+                project.getMainImageUrl(),
+                project.isFeatured(),
+                project.isPublished(),
+                project.getSortOrder(),
+                project.getMetaTitle(),
+                project.getMetaDescription(),
+                lots
+        );
     }
 
     private void validateUniqueLotCodes(CreateProjectRequest request) {
@@ -84,5 +133,9 @@ public class AdminProjectService {
         lot.setPrice(request.price());
         lot.setStatus(request.status());
         return lot;
+    }
+
+    private String cleanNullable(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
     }
 }

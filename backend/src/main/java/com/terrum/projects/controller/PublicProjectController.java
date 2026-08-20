@@ -1,11 +1,15 @@
 package com.terrum.projects.controller;
 
-import com.terrum.projects.dto.ProjectSummaryResponse;
+import com.terrum.projects.dto.PublicProjectCardResponse;
+import com.terrum.projects.dto.PublicProjectDetailResponse;
+import com.terrum.projects.entity.ProjectStatus;
 import com.terrum.projects.service.PublicProjectService;
-import java.util.List;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import com.terrum.shared.pagination.PageResponse;
 
 @RestController
 @RequestMapping("/api/v1/public/projects")
@@ -18,7 +22,19 @@ public class PublicProjectController {
     }
 
     @GetMapping
-    List<ProjectSummaryResponse> findPublicProjects() {
-        return publicProjectService.findPublicProjects();
+    PageResponse<PublicProjectCardResponse> findPublicProjects(
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false) String location,
+            @RequestParam(required = false) ProjectStatus status,
+            @RequestParam(required = false) Boolean featured,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "12") int size
+    ) {
+        return publicProjectService.findPublicProjects(search, location, status, featured, page, size);
+    }
+
+    @GetMapping("/{slug}")
+    PublicProjectDetailResponse findPublicProjectBySlug(@PathVariable String slug) {
+        return publicProjectService.findPublicProjectBySlug(slug);
     }
 }

@@ -1,31 +1,39 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight, Camera, MessageCircle, ShieldCheck, Sprout, MapPinned } from 'lucide-react';
+import { ArrowRight, Camera, CheckCircle2, MessageCircle, ShieldCheck, Sprout, MapPinned } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { getPublicProjects } from '../api/publicProjectsApi';
 import { FeaturedProjectsCarousel } from '../components/FeaturedProjectsCarousel';
 import { PublicProjectCard } from '../components/PublicProjectCard';
 import { buildWhatsappUrl, publicContactLinks } from '../config/contactLinks';
 import { FeedbackState } from '../../shared/components/FeedbackState';
-import type { ProjectSummary } from '../../shared/types/domain';
+import type { PublicProjectCard as PublicProjectCardData } from '../../shared/types/domain';
+import { setPageMetadata } from '../../shared/utils/seo';
 
 const reasons = [
-  { icon: MapPinned, title: 'Ubicación con sentido', text: 'Proyectos campestres pensados para quienes valoran paisaje, acceso y proyección.' },
-  { icon: ShieldCheck, title: 'Información clara', text: 'Datos visibles de precio desde, área, ubicación y disponibilidad para comparar con calma.' },
-  { icon: Sprout, title: 'Acompañamiento cercano', text: 'Un proceso comercial sin presión, enfocado en resolver dudas reales antes de invertir.' },
+  { icon: MapPinned, title: 'Ubicación con intención', text: 'Proyectos campestres pensados para quienes buscan paisaje, acceso y una inversión con proyección.' },
+  { icon: ShieldCheck, title: 'Claridad antes de avanzar', text: 'Precio desde, área, ubicación y disponibilidad visibles para comparar sin llamadas innecesarias.' },
+  { icon: Sprout, title: 'Acompañamiento humano', text: 'Conversación comercial cercana para resolver dudas, entender opciones y avanzar con tranquilidad.' },
+];
+
+const investmentSignals = [
+  'Proyectos publicados con información verificable en el catálogo.',
+  'Contacto directo por WhatsApp para resolver dudas sin formularios largos.',
+  'Una experiencia visual sobria para comparar oportunidades sin confusión.',
 ];
 
 export function PublicHomePage() {
-  const [projects, setProjects] = useState<ProjectSummary[]>([]);
+  const [projects, setProjects] = useState<PublicProjectCardData[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let isMounted = true;
+    setPageMetadata('Terrum Inversiones | Proyectos campestres', 'Explora proyectos campestres de Terrum Inversiones con ubicación, precios desde, áreas y disponibilidad pública.');
 
-    getPublicProjects()
+    getPublicProjects({ page: 0, size: 3 })
       .then((data) => {
         if (!isMounted) return;
-        setProjects(data.slice(0, 3));
+        setProjects(data.content);
         setError(null);
       })
       .catch(() => {
@@ -46,7 +54,7 @@ export function PublicHomePage() {
       <FeaturedProjectsCarousel projects={projects} />
 
       <section className="quick-contact-strip" aria-label="Canales rápidos de Terrum">
-        <p>¿Vienes de Instagram? Mira opciones, guarda las que te gusten y escríbenos cuando quieras resolver dudas.</p>
+        <p>¿Vienes de Instagram? Revisa opciones reales, identifica la que te mueve y escríbenos para entender disponibilidad, precio y siguiente paso.</p>
         <div>
           <a className="secondary-action" href={buildWhatsappUrl('Hola Terrum, quiero conocer proyectos campestres disponibles.')} target="_blank" rel="noreferrer">
             <MessageCircle size={18} aria-hidden="true" /> WhatsApp
@@ -60,8 +68,8 @@ export function PublicHomePage() {
       <section className="section-block" aria-labelledby="featured-projects-title">
         <div className="section-heading compact-heading">
           <span className="eyebrow">Proyectos destacados</span>
-          <h2 id="featured-projects-title">Opciones para empezar a imaginar tu inversión</h2>
-          <p>Una vista inicial del catálogo público para comparar ubicación, área y precio desde.</p>
+          <h2 id="featured-projects-title">Oportunidades que se pueden revisar con calma y criterio</h2>
+          <p>Una primera mirada a proyectos Terrum para comparar ubicación, área, precio desde y disponibilidad antes de hablar con el equipo.</p>
         </div>
 
         {isLoading && <FeedbackState title="Cargando proyectos" description="Estamos consultando la disponibilidad actual." />}
@@ -76,10 +84,26 @@ export function PublicHomePage() {
         )}
       </section>
 
+      <section className="commercial-proof-section" aria-labelledby="commercial-proof-title">
+        <div className="section-heading compact-heading">
+          <span className="eyebrow">Decisión con confianza</span>
+          <h2 id="commercial-proof-title">Invertir en un lote campestre debe sentirse claro desde el primer clic.</h2>
+          <p>Terrum organiza la información comercial para que entiendas qué estás mirando, qué puedes preguntar y cómo avanzar si una opción te interesa.</p>
+        </div>
+        <div className="signal-list">
+          {investmentSignals.map((signal) => (
+            <article key={signal}>
+              <CheckCircle2 size={19} aria-hidden="true" />
+              <p>{signal}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+
       <section className="reasons-section" aria-labelledby="reasons-title">
         <div>
           <span className="eyebrow">Por qué Terrum</span>
-          <h2 id="reasons-title">Una decisión inmobiliaria debe sentirse clara y bien acompañada.</h2>
+          <h2 id="reasons-title">Una decisión inmobiliaria importante no debería sentirse improvisada.</h2>
         </div>
         <div className="reason-list">
           {reasons.map((reason) => {
@@ -97,8 +121,8 @@ export function PublicHomePage() {
 
       <section className="final-cta">
         <span className="eyebrow">Siguiente paso</span>
-        <h2>Explora con calma. Si algo te gusta, Terrum te acompaña por WhatsApp.</h2>
-        <p>Sin formularios largos por ahora: mira el catálogo, revisa la ubicación y conversa con el equipo comercial.</p>
+        <h2>Si estás pensando invertir, empieza por ver las oportunidades disponibles.</h2>
+        <p>Explora el catálogo, compara lo básico y habla con Terrum cuando quieras validar si un proyecto encaja contigo.</p>
         <div className="hero-actions centered-actions">
           <Link className="primary-action" to="/proyectos">Explorar proyectos <ArrowRight size={18} aria-hidden="true" /></Link>
           <a className="secondary-action" href={buildWhatsappUrl('Hola Terrum, quiero asesoría para elegir un lote campestre.')} target="_blank" rel="noreferrer">

@@ -9,9 +9,16 @@ const projectInitialForm = {
   name: '',
   location: '',
   description: '',
+  shortDescription: '',
   status: 'ACTIVE' as ProjectStatus,
   startingPrice: '',
   areaRange: '',
+  featured: false,
+  published: true,
+  sortOrder: '0',
+  mainImageUrl: '',
+  metaTitle: '',
+  metaDescription: '',
   lotCode: '',
   lotArea: '',
   lotPrice: '',
@@ -104,7 +111,7 @@ export function AdminProjectsPage() {
           <div className="admin-project-list">
             {projects.map((project) => (
               <article className="admin-project-item" key={project.id}>
-                <div><strong>{project.name}</strong><span>{project.location}</span></div>
+                <div><strong>{project.name}</strong><span>{project.location} · {project.published ? 'Publicado' : 'No publicado'}</span></div>
                 <dl><div><dt>Estado</dt><dd>{getProjectStatusLabel(project.status)}</dd></div><div><dt>Lotes</dt><dd>{project.availableLots} disponibles</dd></div><div><dt>Desde</dt><dd>{formatCurrency(project.startingPrice)}</dd></div></dl>
               </article>
             ))}
@@ -137,11 +144,22 @@ function ProjectInputs({ form, setForm }: { form: ProjectFormState; setForm: Rea
       <label>Nombre del proyecto<input value={form.name} onChange={(event) => update('name', event.target.value)} required /></label>
       <label>Ubicación<input value={form.location} onChange={(event) => update('location', event.target.value)} required /></label>
       <label>Descripción<textarea value={form.description} onChange={(event) => update('description', event.target.value)} required /></label>
+      <label>Descripción corta<textarea value={form.shortDescription} onChange={(event) => update('shortDescription', event.target.value)} maxLength={280} placeholder="Resumen comercial para cards y SEO" /></label>
       <div className="form-row">
         <label>Estado<select value={form.status} onChange={(event) => update('status', event.target.value as ProjectStatus)}><option value="ACTIVE">Activo</option><option value="PLANNED">Planeado</option><option value="SOLD_OUT">Vendido</option></select></label>
         <label>Precio desde<input value={form.startingPrice} onChange={(event) => update('startingPrice', event.target.value)} type="number" min="1" required /></label>
       </div>
       <label>Rango de área<input value={form.areaRange} onChange={(event) => update('areaRange', event.target.value)} placeholder="1000 m2 - 1800 m2" required /></label>
+      <div className="form-row">
+        <label>Orden<input value={form.sortOrder} onChange={(event) => update('sortOrder', event.target.value)} type="number" min="0" /></label>
+        <label>Imagen principal temporal<input value={form.mainImageUrl} onChange={(event) => update('mainImageUrl', event.target.value)} type="url" placeholder="https://..." /></label>
+      </div>
+      <div className="form-row checkbox-row">
+        <label><input checked={form.featured} onChange={(event) => update('featured', event.target.checked)} type="checkbox" /> Destacado</label>
+        <label><input checked={form.published} onChange={(event) => update('published', event.target.checked)} type="checkbox" /> Publicado</label>
+      </div>
+      <label>Meta título<input value={form.metaTitle} onChange={(event) => update('metaTitle', event.target.value)} maxLength={180} /></label>
+      <label>Meta descripción<textarea value={form.metaDescription} onChange={(event) => update('metaDescription', event.target.value)} maxLength={300} /></label>
       <div className="lot-form-block">
         <strong>Lote inicial</strong>
         <div className="form-row">
@@ -162,9 +180,16 @@ function buildProjectPayload(form: ProjectFormState): CreateProjectPayload {
     name: form.name,
     location: form.location,
     description: form.description,
+    shortDescription: form.shortDescription || undefined,
     status: form.status,
     startingPrice: Number(form.startingPrice),
     areaRange: form.areaRange,
+    featured: form.featured,
+    published: form.published,
+    sortOrder: Number(form.sortOrder || 0),
+    mainImageUrl: form.mainImageUrl || undefined,
+    metaTitle: form.metaTitle || undefined,
+    metaDescription: form.metaDescription || undefined,
     lots: [{ code: form.lotCode, areaSquareMeters: Number(form.lotArea), price: Number(form.lotPrice), status: form.lotStatus }],
   };
 }
