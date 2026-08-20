@@ -12,3 +12,8 @@ export const publicContactLinks = {
 export function buildWhatsappUrl(message: string) {
   return `${publicContactLinks.whatsappBaseUrl}?text=${encodeURIComponent(message)}`;
 }
+
+export function buildWhatsappUrlForNumber(phone: string, message: string) {
+  const normalizedPhone = phone.replace(/\D/g, '');
+  return `https://wa.me/${normalizedPhone}?text=${encodeURIComponent(message)}`;
+}

@@ -1,0 +1,93 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: terrum-postgres-dev
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-terrum_dev}
+      POSTGRES_USER: ${POSTGRES_USER:-terrum_dev_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-dev_password}
+    ports:
+      - "${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - postgres_data_dev:/var/lib/postgresql/data
+    networks:
+      - terrum-dev
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-terrum_dev_user} -d ${POSTGRES_DB:-terrum_dev}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    image: maven:3.9.9-eclipse-temurin-21
+    container_name: terrum-backend-dev
+    restart: unless-stopped
+    working_dir: /workspace
+    env_file:
+      - path: ./.env.dev.local
+        required: false
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      DATABASE_URL: ${DATABASE_URL:-jdbc:postgresql://postgres:5432/terrum_dev}
+      DATABASE_USERNAME: ${DATABASE_USERNAME:-terrum_dev_user}
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD:-dev_password}
+      JWT_SECRET: ${JWT_SECRET:-dev-local-secret-32-characters-min}
+      JWT_EXPIRATION_MINUTES: ${JWT_EXPIRATION_MINUTES:-120}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@dev.local}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:8081}
+      MAVEN_OPTS: "${MAVEN_OPTS:--Xmx768m -XX:MaxMetaspaceSize=256m}"
+      SPRING_BOOT_RUN_JVM_ARGUMENTS: "${SPRING_BOOT_RUN_JVM_ARGUMENTS:--Xmx768m -XX:MaxMetaspaceSize=256m}"
+      BACKEND_DEV_WATCH_INTERVAL_SECONDS: ${BACKEND_DEV_WATCH_INTERVAL_SECONDS:-4}
+      BACKEND_DEV_DEBOUNCE_SECONDS: ${BACKEND_DEV_DEBOUNCE_SECONDS:-6}
+      BACKEND_DEV_INITIAL_WATCH_DELAY_SECONDS: ${BACKEND_DEV_INITIAL_WATCH_DELAY_SECONDS:-15}
+    ports:
+      - "${BACKEND_PORT:-8080}:8080"
+    volumes:
+      - ./backend:/workspace
+      - maven_cache_dev:/root/.m2
+    networks:
+      - terrum-dev
+    command: ["sh", "/workspace/scripts/dev-watch.sh"]
+
+  frontend:
+    image: node:24-alpine
+    container_name: terrum-frontend-dev
+    restart: unless-stopped
+    working_dir: /app
+    depends_on:
+      - backend
+    environment:
+      VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8080/api/v1}
+      FRONTEND_INTERNAL_PORT: 5173
+      VITE_HMR_CLIENT_PORT: 8081
+    ports:
+      - "${FRONTEND_PORT:-8081}:5173"
+    volumes:
+      - ./frontend:/app
+      - frontend_node_modules_dev:/app/node_modules
+    networks:
+      - terrum-dev
+    command: >
+      sh -c '
+        if [ ! -d node_modules/.bin ] || [ package-lock.json -nt node_modules/.package-lock.json ] || [ package.json -nt node_modules/.package-lock.json ]; then
+          echo "[frontend-dev] Instalando dependencias con npm ci...";
+          npm ci;
+        else
+          echo "[frontend-dev] Reutilizando node_modules del volumen frontend_node_modules_dev.";
+        fi;
+        npm run dev -- --host 0.0.0.0 --port 5173
+      '
+
+networks:
+  terrum-dev:
+    name: terrum-dev
+
+volumes:
+  postgres_data_dev:
+  maven_cache_dev:
+  frontend_node_modules_dev:

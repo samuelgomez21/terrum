@@ -17,6 +17,7 @@ public record PublicProjectDetailResponse(
         String mainImageUrl,
         boolean featured,
         String metaTitle,
-        String metaDescription
+        String metaDescription,
+        ProjectMediaCollectionResponse media
 ) {
 }

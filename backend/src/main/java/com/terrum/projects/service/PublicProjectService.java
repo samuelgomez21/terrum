@@ -9,6 +9,7 @@ import com.terrum.projects.entity.LotStatus;
 import com.terrum.projects.entity.Project;
 import com.terrum.projects.entity.ProjectStatus;
 import com.terrum.projects.repository.LotRepository;
+import com.terrum.projects.repository.ProjectDocumentRepository;
 import com.terrum.projects.repository.ProjectRepository;
 import com.terrum.shared.pagination.PageResponse;
 import java.math.BigDecimal;
@@ -27,10 +28,12 @@ public class PublicProjectService {
 
     private final ProjectRepository projectRepository;
     private final LotRepository lotRepository;
+    private final ProjectDocumentRepository projectDocumentRepository;
 
-    public PublicProjectService(ProjectRepository projectRepository, LotRepository lotRepository) {
+    public PublicProjectService(ProjectRepository projectRepository, LotRepository lotRepository, ProjectDocumentRepository projectDocumentRepository) {
         this.projectRepository = projectRepository;
         this.lotRepository = lotRepository;
+        this.projectDocumentRepository = projectDocumentRepository;
     }
 
     @Transactional(readOnly = true)
@@ -64,8 +67,9 @@ public class PublicProjectService {
 
     @Transactional(readOnly = true)
     public PublicProjectDetailResponse findPublicProjectBySlug(String slug) {
-        return projectRepository.findPublicDetailBySlug(slug, LotStatus.AVAILABLE)
+        PublicProjectDetailResponse detail = projectRepository.findPublicDetailBySlug(slug, LotStatus.AVAILABLE)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Proyecto no encontrado"));
+        return new PublicProjectDetailResponse(detail.id(), detail.slug(), detail.name(), detail.location(), detail.shortDescription(), detail.description(), detail.status(), detail.startingPrice(), detail.areaRange(), detail.availableLots(), detail.mainImageUrl(), detail.featured(), detail.metaTitle(), detail.metaDescription(), toMediaCollection(detail.id()));
     }
 
     @Transactional(readOnly = true)
@@ -122,7 +126,19 @@ public class PublicProjectService {
     }
 
     private PublicLotResponse toPublicLotResponse(Lot lot) {
-        return new PublicLotResponse(lot.getId(), lot.getCode(), lot.getAreaSquareMeters(), lot.getPrice(), lot.getStatus());
+        return new PublicLotResponse(lot.getId(), lot.getCode(), lot.getAreaSquareMeters(), lot.getPrice(), lot.getStatus(), lot.getTopography(), lot.getCommercialNote());
+    }
+
+    private com.terrum.projects.dto.ProjectMediaCollectionResponse toMediaCollection(Long projectId) {
+        var documents = projectDocumentRepository.findByProjectIdAndActiveTrueOrderBySortOrderAscIdAsc(projectId);
+        var cover = documents.stream().filter(document -> document.getType() == com.terrum.projects.entity.ProjectDocumentType.COVER).findFirst().map(this::toMediaResponse).orElse(null);
+        var plan = documents.stream().filter(document -> document.getType() == com.terrum.projects.entity.ProjectDocumentType.PLAN).findFirst().map(this::toMediaResponse).orElse(null);
+        var gallery = documents.stream().filter(document -> document.getType() == com.terrum.projects.entity.ProjectDocumentType.GALLERY_IMAGE).map(this::toMediaResponse).toList();
+        return new com.terrum.projects.dto.ProjectMediaCollectionResponse(cover, gallery, plan);
+    }
+
+    private com.terrum.projects.dto.ProjectMediaResponse toMediaResponse(com.terrum.projects.entity.ProjectDocument document) {
+        return new com.terrum.projects.dto.ProjectMediaResponse(document.getId(), document.getType(), document.getPublicUrl(), document.getOriginalFilename(), document.getContentType(), "application/pdf".equals(document.getContentType()) ? "PDF" : "IMAGE", document.getSizeBytes(), document.getSortOrder());
     }
 
     private String clean(String value) {

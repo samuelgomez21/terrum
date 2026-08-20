@@ -1,5 +1,6 @@
 package com.terrum.projects.dto;
 
+import com.terrum.projects.entity.ProjectStatus;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -21,6 +22,9 @@ public record UpdateProjectRequest(
 
         @Size(max = 280, message = "La descripcion corta no puede superar 280 caracteres")
         String shortDescription,
+
+        @NotNull(message = "El estado del proyecto es obligatorio")
+        ProjectStatus status,
 
         @NotNull(message = "El precio base es obligatorio")
         @DecimalMin(value = "1.0", message = "El precio base debe ser mayor a cero")

@@ -1,5 +1,5 @@
 import { apiRequest } from '../../shared/api/httpClient';
-import type { LotStatus, PageResponse, ProjectStatus, PublicProjectCard, PublicProjectDetail, PublicProjectLots } from '../../shared/types/domain';
+import type { LotStatus, PageResponse, ProjectMediaCollection, ProjectStatus, PublicProjectCard, PublicProjectDetail, PublicProjectLots } from '../../shared/types/domain';
 
 export type PublicProjectFilters = {
   search?: string;
@@ -24,6 +24,10 @@ export function getPublicProjects(filters: PublicProjectFilters = {}): Promise<P
 
 export function getPublicProjectBySlug(slug: string): Promise<PublicProjectDetail> {
   return apiRequest<PublicProjectDetail>(`/public/projects/${encodeURIComponent(slug)}`);
+}
+
+export function getPublicProjectMedia(slug: string): Promise<ProjectMediaCollection> {
+  return apiRequest<ProjectMediaCollection>(`/public/projects/${encodeURIComponent(slug)}/media`);
 }
 
 export function getPublicProjectLots(

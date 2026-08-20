@@ -50,7 +50,69 @@ npm install
 npm run dev
 ```
 
-## Ejecución con Docker
+## Ejecución con Docker en desarrollo con hot reload
+
+Para trabajar sin reconstruir imágenes después de cada cambio, usa el compose de desarrollo:
+
+```bash
+./scripts/dev-up.sh
+```
+
+Servicios de desarrollo:
+
+- Frontend Vite: `http://localhost:8081` (`8081` del host apunta al `5173` del contenedor).
+- Backend Spring Boot: `http://localhost:8080`.
+- PostgreSQL desde el host/WSL: `localhost:5433` → dentro de Docker `postgres:5432`.
+
+En este modo el frontend corre con Vite y monta `./frontend` como bind mount. El volumen `frontend_node_modules_dev` mantiene `node_modules` aislado del host. Los cambios en `.tsx`, `.ts` y `.css` se reflejan con HMR o recargando la página.
+
+El backend corre con Maven, monta `./backend` como bind mount y usa Spring Boot DevTools. `spring-boot:run` hace la compilación inicial y luego `backend/scripts/dev-watch.sh` detecta cambios posteriores en `src/main`, espera unos segundos para agrupar varios guardados y ejecuta una sola compilación con `mvn -DskipTests compile`. DevTools reinicia Spring automáticamente cuando cambian clases o resources.
+
+Cuando vayas a trabajar pesado con OpenCode, correr muchos tests o tocar muchos archivos backend de golpe, conviene apagar el entorno DEV para liberar RAM/CPU y evitar compilaciones simultáneas:
+
+```bash
+./scripts/dev-down.sh
+# trabajar con OpenCode / ejecutar pruebas puntuales
+./scripts/dev-up.sh
+```
+
+Esto no borra volúmenes ni datos, y no requiere reconstruir imágenes para cambios normales en `.ts`, `.tsx`, `.css`, `.java`, `.yml` o resources.
+
+### Administrador local de desarrollo
+
+Para crear una cuenta local con rol `ADMIN_TERRUM`, define la contraseña únicamente en un archivo local no versionado:
+
+```bash
+touch .env.dev.local
+```
+
+Contenido esperado:
+
+```dotenv
+DEV_ADMIN_BOOTSTRAP_ENABLED=true
+DEV_ADMIN_EMAIL=admin@terrum.local
+DEV_ADMIN_PASSWORD=<tu-password-local>
+```
+
+No uses una contraseña real de producción. El archivo `.env.dev.local` está ignorado por Git. Si la cuenta ya existe, el backend no la duplica ni cambia la contraseña silenciosamente.
+
+Para detener sin borrar datos ni volúmenes:
+
+```bash
+./scripts/dev-down.sh
+```
+
+Logs útiles:
+
+```bash
+docker compose -f docker-compose.dev.yml logs -f frontend
+docker compose -f docker-compose.dev.yml logs -f backend
+docker compose -f docker-compose.dev.yml logs -f postgres
+```
+
+Solo deberías reconstruir o recrear imágenes si cambias Dockerfile, dependencias del sistema, versión base de la imagen o configuración estructural del contenedor. Cambios normales en código frontend/backend no requieren `docker compose build`.
+
+## Ejecución con Docker tradicional / producción local
 
 Primero crear el archivo `.env` a partir de `.env.example` y ajustar contraseñas locales.
 

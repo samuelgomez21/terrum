@@ -14,6 +14,7 @@ public record PublicProjectCardResponse(
         String areaRange,
         long availableLots,
         String mainImageUrl,
-        boolean featured
+        boolean featured,
+        ProjectMediaResponse cover
 ) {
 }

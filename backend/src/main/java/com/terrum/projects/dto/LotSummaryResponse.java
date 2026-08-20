@@ -8,6 +8,8 @@ public record LotSummaryResponse(
         String code,
         BigDecimal areaSquareMeters,
         BigDecimal price,
-        LotStatus status
+        LotStatus status,
+        String topography,
+        String commercialNote
 ) {
 }

@@ -1,5 +1,5 @@
 import { apiRequest } from '../../shared/api/httpClient';
-import type { AdminDashboard, AdminLot, CreateProjectPayload, LotStatus, PageResponse, ProjectStatus, ProjectSummary, UpdateProjectPayload, UpsertLotPayload } from '../../shared/types/domain';
+import type { AdminDashboard, AdminLot, CreateProjectPayload, LotStatus, PageResponse, ProjectMedia, ProjectMediaCollection, ProjectStatus, ProjectSummary, UpdateProjectPayload, UpsertLotPayload } from '../../shared/types/domain';
 
 export function createProject(token: string, payload: CreateProjectPayload, onUnauthorized?: () => void): Promise<ProjectSummary> {
   return apiRequest<ProjectSummary>('/admin/projects', {
@@ -51,6 +51,32 @@ export function updateLot(token: string, lotId: number, payload: UpsertLotPayloa
   return apiRequest<AdminLot>(`/admin/lots/${lotId}`, { method: 'PUT', body: JSON.stringify(payload) }, { token, onUnauthorized });
 }
 
+export function deleteLot(token: string, lotId: number, onUnauthorized?: () => void): Promise<void> {
+  return apiRequest<void>(`/admin/lots/${lotId}`, { method: 'DELETE' }, { token, onUnauthorized });
+}
+
 export function updateLotStatus(token: string, lotId: number, status: LotStatus, onUnauthorized?: () => void): Promise<AdminLot> {
   return apiRequest<AdminLot>(`/admin/lots/${lotId}/status`, { method: 'PATCH', body: JSON.stringify({ status }) }, { token, onUnauthorized });
+}
+
+export function getProjectMedia(token: string, projectId: number, onUnauthorized?: () => void): Promise<ProjectMediaCollection> {
+  return apiRequest<ProjectMediaCollection>(`/admin/projects/${projectId}/media`, {}, { token, onUnauthorized });
+}
+
+export function uploadProjectMedia(token: string, projectId: number, kind: 'cover' | 'gallery' | 'plan', file: File, onUnauthorized?: () => void): Promise<ProjectMedia> {
+  const formData = new FormData();
+  formData.append('file', file);
+  return apiRequest<ProjectMedia>(`/admin/projects/${projectId}/media/${kind}`, { method: 'POST', body: formData }, { token, onUnauthorized });
+}
+
+export function deleteProjectMedia(token: string, projectId: number, documentId: number, onUnauthorized?: () => void): Promise<void> {
+  return apiRequest<void>(`/admin/projects/${projectId}/media/${documentId}`, { method: 'DELETE' }, { token, onUnauthorized });
+}
+
+export function deleteProjectCover(token: string, projectId: number, onUnauthorized?: () => void): Promise<void> {
+  return apiRequest<void>(`/admin/projects/${projectId}/media/cover`, { method: 'DELETE' }, { token, onUnauthorized });
+}
+
+export function deleteProjectPlan(token: string, projectId: number, onUnauthorized?: () => void): Promise<void> {
+  return apiRequest<void>(`/admin/projects/${projectId}/media/plan`, { method: 'DELETE' }, { token, onUnauthorized });
 }

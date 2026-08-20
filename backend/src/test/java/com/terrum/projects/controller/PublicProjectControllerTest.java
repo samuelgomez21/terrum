@@ -14,6 +14,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -34,6 +35,7 @@ class PublicProjectControllerTest {
     @Test
     void shouldExposePublicProjectCatalog() throws Exception {
         mockMvc.perform(get("/api/v1/public/projects")
+                        .param("search", "Mirador del Valle")
                         .param("page", "0")
                         .param("size", "12"))
                 .andExpect(status().isOk())
@@ -127,6 +129,28 @@ class PublicProjectControllerTest {
 
         mockMvc.perform(get("/api/v1/public/projects/{slug}", slug))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void shouldExposePublicMediaForPublishedProject() throws Exception {
+        String token = loginAndGetToken();
+        String response = createProject(token, duplicateSlugPayload("Media Publico Terrum", "MPT-01"))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        JsonNode project = objectMapper.readTree(response);
+        Long projectId = project.get("id").asLong();
+        String slug = project.get("slug").asText();
+
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart("/api/v1/admin/projects/{projectId}/media/cover", projectId)
+                        .file(new MockMultipartFile("file", "cover.jpg", "image/jpeg", "public-image".getBytes()))
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/v1/public/projects/{slug}/media", slug))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.cover.type").value("COVER"))
+                .andExpect(jsonPath("$.cover.fileKind").value("IMAGE"))
+                .andExpect(jsonPath("$.cover.url").value(org.hamcrest.Matchers.containsString("/api/v1/public/media/projects/")));
     }
 
     @Test

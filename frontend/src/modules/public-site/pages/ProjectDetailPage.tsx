@@ -1,18 +1,20 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, MapPin, MessageCircle } from 'lucide-react';
-import { getPublicProjectBySlug } from '../api/publicProjectsApi';
-import { buildWhatsappUrl } from '../config/contactLinks';
+import { ArrowLeft, CalendarCheck, FileText, MapPin } from 'lucide-react';
+import { getPublicProjectBySlug, getPublicProjectMedia } from '../api/publicProjectsApi';
+import { buildWhatsappUrl, publicContactLinks } from '../config/contactLinks';
 import { InterestForm } from '../components/InterestForm';
 import { FeedbackState } from '../../shared/components/FeedbackState';
 import { ApiError } from '../../shared/api/httpClient';
-import type { PublicProjectDetail } from '../../shared/types/domain';
+import type { ProjectMediaCollection, PublicProjectDetail } from '../../shared/types/domain';
 import { formatCurrency, getProjectStatusLabel } from '../../shared/utils/formatters';
 import { setPageMetadata } from '../../shared/utils/seo';
+import { InstagramBrandIcon, WhatsAppBrandIcon } from '../../shared/components/SocialIcons';
 
 export function ProjectDetailPage() {
   const { slug } = useParams<{ slug: string }>();
   const [project, setProject] = useState<PublicProjectDetail | null>(null);
+  const [media, setMedia] = useState<ProjectMediaCollection | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<'not-found' | 'general' | null>(null);
 
@@ -20,10 +22,11 @@ export function ProjectDetailPage() {
     if (!slug) return;
     let isMounted = true;
 
-    getPublicProjectBySlug(slug)
-      .then((data) => {
+    Promise.all([getPublicProjectBySlug(slug), getPublicProjectMedia(slug).catch(() => null)])
+      .then(([data, mediaData]) => {
         if (!isMounted) return;
         setProject(data);
+        setMedia(mediaData ?? data.media ?? null);
         setError(null);
         setPageMetadata(
           data.metaTitle || `${data.name} | Terrum Inversiones`,
@@ -56,20 +59,35 @@ export function ProjectDetailPage() {
   }
 
   const whatsappMessage = `Hola Terrum, quiero recibir información sobre ${project.name}.`;
+  const projectMedia = media ?? project.media;
+  const coverUrl = projectMedia?.cover?.url || project.mainImageUrl;
+  const gallery = projectMedia?.gallery ?? [];
+  const plan = projectMedia?.plan;
+  const showcaseImages = [
+    ...(coverUrl ? [{ id: 'cover', url: coverUrl, alt: `Portada de ${project.name}` }] : []),
+    ...gallery.slice(0, 4).map((image) => ({ id: String(image.id), url: image.url, alt: image.originalFilename ?? `Fotografía de ${project.name}` })),
+  ];
 
   return (
     <article className="project-detail-page">
       <Link className="text-link back-link" to="/proyectos"><ArrowLeft size={17} aria-hidden="true" /> Volver a proyectos</Link>
 
-      <section className="project-detail-hero">
-        {project.mainImageUrl ? (
-          <img className="project-detail-image" src={project.mainImageUrl} alt={`Imagen principal de ${project.name}`} />
-        ) : (
-          <div className="project-detail-fallback" role="img" aria-label={`Imagen pendiente del proyecto ${project.name}`}>
-            <span>{project.location}</span>
-            <strong>{project.name}</strong>
-          </div>
-        )}
+      <section className="project-detail-hero detail-editorial-hero">
+        <section className="project-media-showcase" aria-label={`Galería principal de ${project.name}`}>
+          {showcaseImages.length > 0 ? (
+            showcaseImages.map((image, index) => (
+              <a key={image.id} className={index === 0 ? 'showcase-main' : 'showcase-thumb'} href={image.url} target="_blank" rel="noreferrer">
+                <img src={image.url} alt={image.alt} loading={index === 0 ? 'eager' : 'lazy'} />
+              </a>
+            ))
+          ) : (
+            <div className="project-detail-fallback" role="img" aria-label={`Imagen pendiente del proyecto ${project.name}`}>
+              <span>{project.location}</span>
+              <strong>{project.name}</strong>
+            </div>
+          )}
+          {gallery.length > 0 && <span className="gallery-counter">{gallery.length + (coverUrl ? 1 : 0)} foto{gallery.length + (coverUrl ? 1 : 0) === 1 ? '' : 's'}</span>}
+        </section>
         <div className="project-detail-copy">
           <span className="eyebrow">{project.featured ? 'Proyecto destacado' : 'Proyecto Terrum'}</span>
           <h1>{project.name}</h1>
@@ -77,10 +95,11 @@ export function ProjectDetailPage() {
           <p>{project.shortDescription || 'Proyecto inmobiliario Terrum con información comercial disponible.'}</p>
           <div className="hero-actions">
             <a className="primary-action" href={buildWhatsappUrl(whatsappMessage)} target="_blank" rel="noreferrer">
-              <MessageCircle size={18} aria-hidden="true" /> Preguntar por WhatsApp
+              <WhatsAppBrandIcon size={18} /> Hablar por WhatsApp
             </a>
-            <Link className="secondary-action" to="/proyectos">Ver catálogo</Link>
+            <a className="secondary-action" href="#agendar-visita"><CalendarCheck size={18} aria-hidden="true" /> Quiero agendar una visita</a>
             <Link className="secondary-action" to={`/proyectos/${project.slug}/lotes`}>Ver lotes</Link>
+            <a className="secondary-action subtle-social" href={publicContactLinks.instagramUrl} target="_blank" rel="noreferrer"><InstagramBrandIcon size={18} /> Instagram</a>
           </div>
         </div>
       </section>
@@ -98,9 +117,15 @@ export function ProjectDetailPage() {
           <p>{project.description}</p>
         </div>
       </section>
-      <section className="content-card project-interest-card">
+      {(gallery.length > 0 || plan) && <section className="content-card project-media-section"><span className="eyebrow">Multimedia real</span><h2>Galería y plano del proyecto</h2>{gallery.length > 0 && <div className="public-gallery-grid editorial-gallery">{gallery.map((image) => <a key={image.id} href={image.url} target="_blank" rel="noreferrer"><img src={image.url} alt={image.originalFilename ?? `Fotografía de ${project.name}`} loading="lazy" /></a>)}</div>}{plan && <div className="plan-viewer">{plan.fileKind === 'PDF' ? <a className="plan-document-public" href={plan.url} target="_blank" rel="noreferrer"><FileText size={24} /><span>Plano del proyecto</span><strong>Documento PDF · Ver plano</strong></a> : <a className="plan-image-link" href={plan.url} target="_blank" rel="noreferrer"><img src={plan.url} alt={`Plano de ${project.name}`} loading="lazy" /><span>Abrir plano en grande</span></a>}</div>}</section>}
+      <section id="agendar-visita" className="content-card project-interest-card">
         <InterestForm projectId={project.id} projectName={project.name} defaultMessage={`Quiero información sobre ${project.name}.`} />
+        <InterestForm projectId={project.id} projectName={project.name} defaultMessage={`Quiero agendar una visita para conocer ${project.name}.`} compact title="Quiero agendar una visita" submitLabel="Solicitar visita" />
       </section>
+      <nav className="mobile-sticky-cta" aria-label="Acciones rápidas del proyecto">
+        <Link to={`/proyectos/${project.slug}/lotes`}>Ver lotes</Link>
+        <a href={buildWhatsappUrl(whatsappMessage)} target="_blank" rel="noreferrer"><WhatsAppBrandIcon size={17} /> WhatsApp</a>
+      </nav>
     </article>
   );
 }

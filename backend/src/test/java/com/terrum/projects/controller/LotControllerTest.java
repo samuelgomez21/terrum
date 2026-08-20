@@ -1,6 +1,7 @@
 package com.terrum.projects.controller;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -77,6 +78,60 @@ class LotControllerTest {
                         .content("{\"status\":\"SOLD\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("SOLD"));
+    }
+
+    @Test
+    void shouldDeleteLotAsAdminAndRejectDeleteWithoutToken() throws Exception {
+        String token = loginAndGetToken();
+        Long projectId = objectMapper.readTree(createProject(token, "Proyecto Borra Lote", "PBL-01", true).andReturn().getResponse().getContentAsString()).get("id").asLong();
+        String created = mockMvc.perform(post("/api/v1/admin/projects/{projectId}/lots", projectId)
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"code\":\"PBL-02\",\"areaSquareMeters\":1300,\"price\":120000000,\"status\":\"AVAILABLE\"}"))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        Long lotId = objectMapper.readTree(created).get("id").asLong();
+
+        mockMvc.perform(delete("/api/v1/admin/lots/{lotId}", lotId))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(delete("/api/v1/admin/lots/{lotId}", lotId).header("Authorization", "Bearer " + token))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/api/v1/admin/projects/{projectId}/lots", projectId).header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1));
+    }
+
+    @Test
+    void shouldSupportTopographyAndMultipleLotsInSameProject() throws Exception {
+        String token = loginAndGetToken();
+        Long projectId = objectMapper.readTree(createProject(token, "Proyecto Multi Lote", "PML-01", true).andReturn().getResponse().getContentAsString()).get("id").asLong();
+
+        mockMvc.perform(post("/api/v1/admin/projects/{projectId}/lots", projectId)
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"code\":\"PML-02\",\"areaSquareMeters\":1350,\"price\":125000000,\"status\":\"AVAILABLE\",\"topography\":\"ondulada\",\"commercialNote\":\"Vista al valle\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.topography").value("ondulada"))
+                .andExpect(jsonPath("$.commercialNote").value("Vista al valle"));
+
+        mockMvc.perform(get("/api/v1/admin/projects/{projectId}/lots", projectId)
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(2));
+    }
+
+    @Test
+    void shouldKeepRejectingDuplicateLotCodeInSameProject() throws Exception {
+        String token = loginAndGetToken();
+        Long projectId = objectMapper.readTree(createProject(token, "Proyecto Codigo Duplicado", "PCD-01", true).andReturn().getResponse().getContentAsString()).get("id").asLong();
+
+        mockMvc.perform(post("/api/v1/admin/projects/{projectId}/lots", projectId)
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"code\":\"pcd-01\",\"areaSquareMeters\":1400,\"price\":130000000,\"status\":\"AVAILABLE\"}"))
+                .andExpect(status().isBadRequest());
     }
 
     private org.springframework.test.web.servlet.ResultActions createProject(String token, String name, String lotCode, boolean published) throws Exception {

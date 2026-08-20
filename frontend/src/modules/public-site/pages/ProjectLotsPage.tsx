@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, MessageCircle, Search } from 'lucide-react';
+import { ArrowLeft, Search } from 'lucide-react';
 import { getPublicProjectLots } from '../api/publicProjectsApi';
 import { buildWhatsappUrl } from '../config/contactLinks';
 import { InterestForm } from '../components/InterestForm';
 import { FeedbackState } from '../../shared/components/FeedbackState';
 import type { LotStatus, PublicProjectLots } from '../../shared/types/domain';
 import { formatCurrency, getLotStatusLabel } from '../../shared/utils/formatters';
+import { WhatsAppBrandIcon } from '../../shared/components/SocialIcons';
 
 const initialFilters = { search: '', status: '' as LotStatus | '', areaMin: '', areaMax: '', priceMin: '', priceMax: '' };
 
@@ -64,10 +65,16 @@ export function ProjectLotsPage() {
               <article className="lot-card" key={lot.id}>
                 <span className={`status-pill ${lot.status.toLowerCase()}`}>{getLotStatusLabel(lot.status)}</span>
                 <h2>Lote {lot.code}</h2>
-                <p><strong>{Number(lot.areaSquareMeters).toLocaleString('es-CO')} m²</strong> · {formatCurrency(lot.price)}</p>
+                <dl className="lot-card-facts">
+                  <div><dt>Código</dt><dd>{lot.code}</dd></div>
+                  <div><dt>Área</dt><dd>{Number(lot.areaSquareMeters).toLocaleString('es-CO')} m²</dd></div>
+                  <div><dt>Topografía</dt><dd>{lot.topography || 'Por confirmar'}</dd></div>
+                  <div><dt>Precio</dt><dd>{formatCurrency(lot.price)}</dd></div>
+                </dl>
+                {lot.commercialNote && <p className="lot-commercial-note">{lot.commercialNote}</p>}
                 <div className="lot-actions">
                   <button className="primary-action" type="button" onClick={() => setSelectedLotId(lot.id)}>Me interesa este lote</button>
-                  <a className="secondary-action" href={buildWhatsappUrl(`Hola Terrum, quiero información del proyecto ${data.projectName}, lote ${lot.code}.`)} target="_blank" rel="noreferrer"><MessageCircle size={16} /> WhatsApp</a>
+                  <a className="secondary-action" href={buildWhatsappUrl(`Hola Terrum, quiero información del proyecto ${data.projectName}, lote ${lot.code}.`)} target="_blank" rel="noreferrer"><WhatsAppBrandIcon size={16} /> WhatsApp</a>
                 </div>
               </article>
             ))}
@@ -79,8 +86,14 @@ export function ProjectLotsPage() {
             <button type="button" disabled={data.lots.page + 1 >= data.lots.totalPages} onClick={() => setPage(data.lots.page + 1)}>Siguiente</button>
           </div>
         </div>
-        <InterestForm projectId={data.projectId} projectName={data.projectName} lotId={selectedLot?.id} lotCode={selectedLot?.code} defaultMessage={selectedLot ? `Me interesa el lote ${selectedLot.code}.` : `Quiero información sobre ${data.projectName}.`} compact />
+        <div id="lotes-contacto">
+          <InterestForm projectId={data.projectId} projectName={data.projectName} lotId={selectedLot?.id} lotCode={selectedLot?.code} defaultMessage={selectedLot ? `Me interesa el lote ${selectedLot.code}.` : `Quiero información sobre ${data.projectName}.`} compact />
+        </div>
       </div>
+      <nav className="mobile-sticky-cta" aria-label="Acciones rápidas de lotes">
+        <a href="#lotes-contacto">Me interesa</a>
+        <a href={buildWhatsappUrl(selectedLot ? `Hola Terrum, quiero información del proyecto ${data.projectName}, lote ${selectedLot.code}.` : `Hola Terrum, quiero información de lotes en ${data.projectName}.`)} target="_blank" rel="noreferrer"><WhatsAppBrandIcon size={17} /> WhatsApp</a>
+      </nav>
     </section>
   );
 }

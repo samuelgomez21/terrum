@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight, Camera, CheckCircle2, MessageCircle, ShieldCheck, Sprout, MapPinned } from 'lucide-react';
+import { ArrowRight, CheckCircle2, ShieldCheck, Sprout, MapPinned } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { getPublicProjects } from '../api/publicProjectsApi';
 import { FeaturedProjectsCarousel } from '../components/FeaturedProjectsCarousel';
@@ -8,6 +8,7 @@ import { buildWhatsappUrl, publicContactLinks } from '../config/contactLinks';
 import { FeedbackState } from '../../shared/components/FeedbackState';
 import type { PublicProjectCard as PublicProjectCardData } from '../../shared/types/domain';
 import { setPageMetadata } from '../../shared/utils/seo';
+import { InstagramBrandIcon, WhatsAppBrandIcon } from '../../shared/components/SocialIcons';
 
 const reasons = [
   { icon: MapPinned, title: 'Ubicación con intención', text: 'Proyectos campestres pensados para quienes buscan paisaje, acceso y una inversión con proyección.' },
@@ -54,22 +55,22 @@ export function PublicHomePage() {
       <FeaturedProjectsCarousel projects={projects} />
 
       <section className="quick-contact-strip" aria-label="Canales rápidos de Terrum">
-        <p>¿Vienes de Instagram? Revisa opciones reales, identifica la que te mueve y escríbenos para entender disponibilidad, precio y siguiente paso.</p>
+        <p>Explora primero. Pregunta después. Sin registro obligatorio, sin promesas inventadas y con información comercial visible desde el inicio.</p>
         <div>
           <a className="secondary-action" href={buildWhatsappUrl('Hola Terrum, quiero conocer proyectos campestres disponibles.')} target="_blank" rel="noreferrer">
-            <MessageCircle size={18} aria-hidden="true" /> WhatsApp
+            <WhatsAppBrandIcon size={18} /> WhatsApp
           </a>
           <a className="secondary-action" href={publicContactLinks.instagramUrl} target="_blank" rel="noreferrer">
-            <Camera size={18} aria-hidden="true" /> Instagram
+            <InstagramBrandIcon size={18} /> Instagram
           </a>
         </div>
       </section>
 
-      <section className="section-block" aria-labelledby="featured-projects-title">
+      <section className="section-block featured-editorial-section" aria-labelledby="featured-projects-title">
         <div className="section-heading compact-heading">
           <span className="eyebrow">Proyectos destacados</span>
-          <h2 id="featured-projects-title">Oportunidades que se pueden revisar con calma y criterio</h2>
-          <p>Una primera mirada a proyectos Terrum para comparar ubicación, área, precio desde y disponibilidad antes de hablar con el equipo.</p>
+          <h2 id="featured-projects-title">Proyectos para mirar como se mira una inversión: con contexto.</h2>
+          <p>Compara ubicación, área, precio desde y disponibilidad antes de hablar con el equipo.</p>
         </div>
 
         {isLoading && <FeedbackState title="Cargando proyectos" description="Estamos consultando la disponibilidad actual." />}
@@ -84,10 +85,17 @@ export function PublicHomePage() {
         )}
       </section>
 
+      <section className="territory-strip" aria-label="Identidad Terrum">
+        <span>Territorio</span>
+        <span>Parcelas</span>
+        <span>Paisaje</span>
+        <span>Patrimonio</span>
+      </section>
+
       <section className="commercial-proof-section" aria-labelledby="commercial-proof-title">
         <div className="section-heading compact-heading">
           <span className="eyebrow">Decisión con confianza</span>
-          <h2 id="commercial-proof-title">Invertir en un lote campestre debe sentirse claro desde el primer clic.</h2>
+          <h2 id="commercial-proof-title">Invertir en tierra no debería sentirse improvisado.</h2>
           <p>Terrum organiza la información comercial para que entiendas qué estás mirando, qué puedes preguntar y cómo avanzar si una opción te interesa.</p>
         </div>
         <div className="signal-list">
@@ -126,7 +134,7 @@ export function PublicHomePage() {
         <div className="hero-actions centered-actions">
           <Link className="primary-action" to="/proyectos">Explorar proyectos <ArrowRight size={18} aria-hidden="true" /></Link>
           <a className="secondary-action" href={buildWhatsappUrl('Hola Terrum, quiero asesoría para elegir un lote campestre.')} target="_blank" rel="noreferrer">
-            <MessageCircle size={18} aria-hidden="true" /> Hablar por WhatsApp
+            <WhatsAppBrandIcon size={18} /> Hablar por WhatsApp
           </a>
         </div>
       </section>

@@ -20,9 +20,9 @@
   flex: 0 0 auto;
   place-items: center;
   overflow: hidden;
-  border: 1px solid rgba(53, 64, 36, 0.12);
-  background: rgba(255, 252, 246, 0.78);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.42);
+  border: 1px solid rgba(53, 64, 36, 0.1);
+  background: rgba(255, 252, 246, 0.54);
+  box-shadow: none;
 }
 
 .terrum-brand img {
@@ -51,10 +51,10 @@
 }
 
 .terrum-brand--public-header .terrum-brand__image-shell {
-  width: clamp(74px, 16vw, 104px);
-  height: 48px;
-  padding: 5px 8px;
-  border-radius: 15px;
+  width: clamp(78px, 15vw, 108px);
+  height: 46px;
+  padding: 4px 7px;
+  border-radius: 14px;
 }
 
 .terrum-brand--public-header img { width: 100%; max-height: 36px; }
@@ -62,7 +62,7 @@
 .terrum-brand--public-header .terrum-brand__text strong { font-size: 0.92rem; letter-spacing: 0.02em; }
 .terrum-brand--public-header .terrum-brand__text small { font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; }
 
-.terrum-brand--public-footer .terrum-brand__image-shell { width: 150px; height: 64px; padding: 8px 12px; border-radius: 17px; }
+.terrum-brand--public-footer .terrum-brand__image-shell { width: 156px; height: 68px; padding: 8px 12px; border-radius: 18px; background: rgba(255, 252, 246, 0.46); }
 .terrum-brand--public-footer img { width: 100%; max-height: 48px; }
 
 .terrum-brand--admin-login {
@@ -80,7 +80,7 @@
 .terrum-brand--admin-login .terrum-brand__text { font-size: 1rem; }
 
 .terrum-brand--admin-sidebar { gap: 10px; width: 100%; }
-.terrum-brand--admin-sidebar .terrum-brand__image-shell { width: 54px; height: 42px; padding: 4px 6px; border-radius: 12px; }
+.terrum-brand--admin-sidebar .terrum-brand__image-shell { width: 58px; height: 44px; padding: 4px 6px; border-radius: 13px; background: rgba(255, 252, 246, 0.32); }
 .terrum-brand--admin-sidebar img { width: 100%; max-height: 34px; }
 .terrum-brand--admin-sidebar .terrum-brand__text { max-width: 170px; }
 
@@ -111,8 +111,9 @@
   align-items: center;
   justify-content: center;
   min-height: 46px;
-  border-radius: 999px;
+  border-radius: 14px;
   font-weight: 800;
+  transition: transform 160ms ease, border-color 160ms ease, background 160ms ease, box-shadow 160ms ease;
 }
 
 .primary-action {
@@ -121,24 +122,24 @@
   color: #fbf7ef;
   background: var(--terrum-olive);
   border: 1px solid var(--terrum-olive);
-  box-shadow: 0 14px 30px rgba(53, 64, 36, 0.18);
+  box-shadow: 0 12px 26px rgba(53, 64, 36, 0.14);
 }
 
 .secondary-action {
   gap: 9px;
   padding: 0 18px;
   color: var(--terrum-olive);
-  background: rgba(255, 252, 246, 0.62);
-  border: 1px solid rgba(53, 64, 36, 0.24);
+  background: rgba(255, 252, 246, 0.5);
+  border: 1px solid rgba(53, 64, 36, 0.16);
 }
 
 .text-link {
   gap: 7px;
   justify-self: start;
   min-height: 40px;
-  padding: 0 14px;
+  padding: 0 2px;
   color: var(--terrum-olive);
-  background: rgba(53, 64, 36, 0.09);
+  background: transparent;
 }
 
 .primary-action:hover,
@@ -147,10 +148,10 @@
 
 .feedback-state {
   padding: 22px;
-  border: 1px solid rgba(53, 64, 36, 0.14);
-  border-radius: 22px;
+  border: 1px solid rgba(53, 64, 36, 0.1);
+  border-radius: 18px;
   color: #515642;
-  background: rgba(255, 252, 246, 0.78);
+  background: rgba(255, 252, 246, 0.64);
 }
 
 .feedback-state strong { color: #26311f; }

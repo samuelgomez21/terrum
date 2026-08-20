@@ -79,6 +79,13 @@ public class AdminLotService {
         return toResponse(lot);
     }
 
+    @Transactional
+    public void deleteLot(Long lotId) {
+        Lot lot = lotRepository.findById(lotId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Lote no encontrado"));
+        lotRepository.delete(lot);
+    }
+
     private void ensureProjectExists(Long projectId) {
         if (!projectRepository.existsById(projectId)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Proyecto no encontrado");
@@ -90,6 +97,8 @@ public class AdminLotService {
         lot.setAreaSquareMeters(request.areaSquareMeters());
         lot.setPrice(request.price());
         lot.setStatus(request.status());
+        lot.setTopography(clean(request.topography()));
+        lot.setCommercialNote(clean(request.commercialNote()));
     }
 
     private AdminLotResponse toResponse(Lot lot) {
@@ -101,7 +110,9 @@ public class AdminLotService {
                 lot.getCode(),
                 lot.getAreaSquareMeters(),
                 lot.getPrice(),
-                lot.getStatus()
+                lot.getStatus(),
+                lot.getTopography(),
+                lot.getCommercialNote()
         );
     }
 

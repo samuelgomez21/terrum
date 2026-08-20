@@ -36,6 +36,14 @@ class AdminProjectControllerTest {
     }
 
     @Test
+    void shouldRejectAdminProjectUpdateWithoutToken() throws Exception {
+        mockMvc.perform(put("/api/v1/admin/projects/{id}", 1)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(updateProjectPayload("Proyecto sin token", "ACTIVE")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     void shouldFindProjectsWithValidToken() throws Exception {
         String token = loginAndGetToken();
 
@@ -65,7 +73,8 @@ class AdminProjectControllerTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.name").value("Bosques de Terrum"))
                 .andExpect(jsonPath("$.slug").value("bosques-de-terrum"))
-                .andExpect(jsonPath("$.availableLots").value(1));
+                .andExpect(jsonPath("$.availableLots").value(2))
+                .andExpect(jsonPath("$.lots[0].topography").value("plana"));
     }
 
     @Test
@@ -91,7 +100,7 @@ class AdminProjectControllerTest {
     }
 
     @Test
-    void shouldGetAndUpdateProjectWithoutRegeneratingSlug() throws Exception {
+    void shouldGetAndUpdateProjectStatusWithoutRegeneratingSlug() throws Exception {
         String token = loginAndGetToken();
         String response = mockMvc.perform(post("/api/v1/admin/projects")
                         .header("Authorization", "Bearer " + token)
@@ -107,30 +116,33 @@ class AdminProjectControllerTest {
 
         mockMvc.perform(get("/api/v1/admin/projects/{id}", id).header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.slug").value(slug));
+                .andExpect(jsonPath("$.slug").value(slug))
+                .andExpect(jsonPath("$.status").value("ACTIVE"));
 
         mockMvc.perform(put("/api/v1/admin/projects/{id}", id)
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {
-                                  "name": "Nombre Editado P1C",
-                                  "location": "Pereira, Risaralda",
-                                  "description": "Proyecto editado desde admin.",
-                                  "shortDescription": "Resumen editado.",
-                                  "startingPrice": 99000000,
-                                  "areaRange": "900 m2 - 1400 m2",
-                                  "featured": true,
-                                  "published": true,
-                                  "sortOrder": 2,
-                                  "mainImageUrl": "https://example.com/editado.jpg",
-                                  "metaTitle": "Editado P1C",
-                                  "metaDescription": "Meta editada P1C"
-                                }
-                                """))
+                        .content(updateProjectPayload("Nombre Editado P1C", "SOLD_OUT")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Nombre Editado P1C"))
+                .andExpect(jsonPath("$.status").value("SOLD_OUT"))
                 .andExpect(jsonPath("$.slug").value(slug));
+
+        mockMvc.perform(get("/api/v1/admin/projects/{id}", id).header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("SOLD_OUT"))
+                .andExpect(jsonPath("$.slug").value(slug));
+    }
+
+    @Test
+    void shouldRejectInvalidProjectStatusOnUpdate() throws Exception {
+        String token = loginAndGetToken();
+
+        mockMvc.perform(put("/api/v1/admin/projects/{id}", 1)
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(updateProjectPayload("Estado Invalido", "ARCHIVED")))
+                .andExpect(status().is4xxClientError());
     }
 
     private String loginAndGetToken() throws Exception {
@@ -165,7 +177,16 @@ class AdminProjectControllerTest {
                       "code": "BT-01",
                       "areaSquareMeters": 1100,
                       "price": 88000000,
-                      "status": "AVAILABLE"
+                      "status": "AVAILABLE",
+                      "topography": "plana",
+                      "commercialNote": "Cerca a zona social"
+                    },
+                    {
+                      "code": "BT-02",
+                      "areaSquareMeters": 1250,
+                      "price": 92000000,
+                      "status": "AVAILABLE",
+                      "topography": "ondulada"
                     }
                   ]
                 }
@@ -191,5 +212,25 @@ class AdminProjectControllerTest {
                   ]
                 }
                 """;
+    }
+
+    private String updateProjectPayload(String name, String status) {
+        return """
+                {
+                  "name": "%s",
+                  "location": "Pereira, Risaralda",
+                  "description": "Proyecto editado desde admin.",
+                  "shortDescription": "Resumen editado.",
+                  "status": "%s",
+                  "startingPrice": 99000000,
+                  "areaRange": "900 m2 - 1400 m2",
+                  "featured": true,
+                  "published": true,
+                  "sortOrder": 2,
+                  "mainImageUrl": "https://example.com/editado.jpg",
+                  "metaTitle": "Editado P1D",
+                  "metaDescription": "Meta editada P1D"
+                }
+                """.formatted(name, status);
     }
 }

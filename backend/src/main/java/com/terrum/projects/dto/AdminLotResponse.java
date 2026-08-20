@@ -10,6 +10,8 @@ public record AdminLotResponse(
         String code,
         BigDecimal areaSquareMeters,
         BigDecimal price,
-        LotStatus status
+        LotStatus status,
+        String topography,
+        String commercialNote
 ) {
 }
