@@ -70,7 +70,7 @@ Servicios:
 - Crear proyecto administrativo: `POST http://localhost:8080/api/v1/admin/projects`
 - Frontend Docker: `http://localhost:8081`
 - Panel administrativo local: `http://localhost:5173/admin`
-- PostgreSQL: `localhost:5432`
+- PostgreSQL desde el host/WSL: `localhost:5433` → contenedor `5432`
 
 ## Usuario administrador local
 
@@ -211,7 +211,7 @@ cd frontend
 npm run dev
 ```
 
-Para backend local sin Docker se necesita PostgreSQL disponible en `localhost:5432` con las credenciales de `.env.example`, o ajustar las variables de entorno correspondientes.
+Para backend local sin Docker se necesita PostgreSQL disponible en `localhost:5433` con las credenciales de `.env.example`, o ajustar las variables de entorno correspondientes. Dentro de Docker, el backend sigue usando `postgres:5432`.
 
 ## Docker en WSL
 

@@ -63,6 +63,7 @@ class AdminProjectControllerTest {
                         .content(validProjectPayload()))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.name").value("Bosques de Terrum"))
+                .andExpect(jsonPath("$.slug").value("bosques-de-terrum"))
                 .andExpect(jsonPath("$.availableLots").value(1));
     }
 

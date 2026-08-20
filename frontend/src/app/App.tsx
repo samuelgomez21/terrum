@@ -3,6 +3,7 @@ import { ProtectedRoute } from '../modules/shared/auth/ProtectedRoute';
 import { PublicLayout } from '../modules/public-site/layouts/PublicLayout';
 import { PublicHomePage } from '../modules/public-site/pages/PublicHomePage';
 import { ProjectCatalogPage } from '../modules/public-site/pages/ProjectCatalogPage';
+import { ProjectDetailPage } from '../modules/public-site/pages/ProjectDetailPage';
 import { ContactPage } from '../modules/public-site/pages/ContactPage';
 import { AboutPage } from '../modules/public-site/pages/AboutPage';
 import { AdminLoginPage } from '../modules/admin/pages/AdminLoginPage';
@@ -17,6 +18,7 @@ export function App() {
       <Route element={<PublicLayout />}>
         <Route index element={<PublicHomePage />} />
         <Route path="proyectos" element={<ProjectCatalogPage />} />
+        <Route path="proyectos/:slug" element={<ProjectDetailPage />} />
         <Route path="contacto" element={<ContactPage />} />
         <Route path="nosotros" element={<AboutPage />} />
       </Route>

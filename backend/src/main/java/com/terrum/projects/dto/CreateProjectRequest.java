@@ -7,6 +7,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import org.hibernate.validator.constraints.URL;
 import java.math.BigDecimal;
 import java.util.List;
 
@@ -22,6 +23,9 @@ public record CreateProjectRequest(
         @NotBlank(message = "La descripcion es obligatoria")
         String description,
 
+        @Size(max = 280, message = "La descripcion corta no puede superar 280 caracteres")
+        String shortDescription,
+
         @NotNull(message = "El estado del proyecto es obligatorio")
         ProjectStatus status,
 
@@ -32,6 +36,21 @@ public record CreateProjectRequest(
         @NotBlank(message = "El rango de area es obligatorio")
         @Size(max = 80, message = "El rango de area no puede superar 80 caracteres")
         String areaRange,
+
+        Boolean featured,
+
+        Boolean published,
+
+        Integer sortOrder,
+
+        @URL(message = "La URL de la imagen principal no es valida")
+        String mainImageUrl,
+
+        @Size(max = 180, message = "El meta titulo no puede superar 180 caracteres")
+        String metaTitle,
+
+        @Size(max = 300, message = "La meta descripcion no puede superar 300 caracteres")
+        String metaDescription,
 
         @Valid
         @NotEmpty(message = "Debe registrar al menos un lote")

@@ -12,7 +12,7 @@ export function AdminTopbar({ darkMode, onToggleTheme, onLogout }: AdminTopbarPr
   return (
     <header className="admin-topbar">
       <div>
-        <span className="eyebrow">Panel Terrum</span>
+        <span className="eyebrow">Terrum Inversiones</span>
         <strong>Operación inmobiliaria</strong>
       </div>
       <div className="topbar-actions">

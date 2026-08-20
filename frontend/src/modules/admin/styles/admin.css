@@ -14,6 +14,8 @@
 .theme-dark input,
 .theme-dark select,
 .theme-dark textarea { background: #151812; color: #f6f1e8; border-color: rgba(246, 241, 232, 0.16); }
+.theme-dark .terrum-brand,
+.theme-dark .terrum-brand__text small { color: #f6f1e8; }
 
 .admin-sidebar {
   display: grid;
@@ -24,9 +26,7 @@
   background: rgba(255, 252, 246, 0.72);
 }
 
-.admin-sidebar-brand { display: flex; align-items: center; gap: 12px; }
-.admin-sidebar-brand div { display: grid; gap: 2px; }
-.admin-sidebar-brand span:not(.brand-mark) { color: #667052; font-size: 0.86rem; }
+.admin-sidebar-brand { display: flex; align-items: center; min-width: 0; }
 
 .admin-nav { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .admin-nav a {
@@ -123,6 +123,8 @@
 
 .filter-row,
 .form-row { display: grid; gap: 12px; }
+.checkbox-row label { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.checkbox-row input { width: auto; }
 .filter-row { margin-bottom: 16px; }
 label { display: grid; gap: 8px; color: #354024; font-weight: 800; }
 input,
@@ -185,9 +187,13 @@ textarea { min-height: 96px; resize: vertical; }
   display: grid;
   place-items: center;
   padding: 18px;
-  background: linear-gradient(135deg, #f7f1e7, #ded0b9);
+  background:
+    radial-gradient(circle at 14% 16%, rgba(102, 112, 82, 0.18), transparent 21rem),
+    radial-gradient(circle at 88% 84%, rgba(154, 95, 46, 0.16), transparent 24rem),
+    linear-gradient(135deg, #f7f1e7, #ded0b9);
 }
 .admin-login-panel { display: grid; gap: 20px; width: min(960px, 100%); }
+.login-intro { min-width: 0; }
 .login-intro h1 { margin-bottom: 14px; font-family: Georgia, "Times New Roman", serif; font-size: clamp(2.3rem, 10vw, 4.7rem); line-height: 1; letter-spacing: -0.055em; }
 .login-intro p { color: #565b48; line-height: 1.7; }
 .admin-login-card { display: grid; gap: 14px; padding: clamp(20px, 5vw, 34px); border: 1px solid rgba(53, 64, 36, 0.13); border-radius: 26px; background: #fffaf1; }

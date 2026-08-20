@@ -1,8 +1,10 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { LockKeyhole } from 'lucide-react';
 import { login } from '../api/authApi';
 import { useAuth } from '../../shared/auth/authContext';
+import { TerrumBrand } from '../../shared/components/TerrumBrand';
+import { setPageMetadata } from '../../shared/utils/seo';
 
 type LocationState = {
   from?: { pathname?: string };
@@ -17,6 +19,10 @@ export function AdminLoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const state = location.state as LocationState | null;
+
+  useEffect(() => {
+    setPageMetadata('Acceso administrativo | Terrum Inversiones', 'Ingreso seguro para el equipo administrativo de Terrum Inversiones.');
+  }, []);
 
   if (isAuthenticated) {
     return <Navigate to="/admin" replace />;
@@ -42,8 +48,9 @@ export function AdminLoginPage() {
     <main className="admin-login-shell">
       <section className="admin-login-panel">
         <div className="login-intro">
+          <TerrumBrand context="admin-login" />
           <span className="eyebrow">Acceso administrativo</span>
-          <h1>Panel interno Terrum</h1>
+          <h1>Panel interno Terrum Inversiones</h1>
           <p>Ingreso exclusivo para el equipo autorizado. El backend valida credenciales, JWT y permisos.</p>
         </div>
         <form className="admin-login-card" onSubmit={handleSubmit}>

@@ -6,13 +6,21 @@ import java.util.List;
 
 public record ProjectSummaryResponse(
         Long id,
+        String slug,
         String name,
         String location,
+        String shortDescription,
         String description,
         ProjectStatus status,
         BigDecimal startingPrice,
         String areaRange,
         long availableLots,
+        String mainImageUrl,
+        boolean featured,
+        boolean published,
+        int sortOrder,
+        String metaTitle,
+        String metaDescription,
         List<LotSummaryResponse> lots
 ) {
 }

@@ -1,8 +1,12 @@
 package com.terrum.projects.repository;
 
+import com.terrum.projects.dto.PublicProjectCardResponse;
+import com.terrum.projects.dto.PublicProjectDetailResponse;
+import com.terrum.projects.entity.LotStatus;
 import com.terrum.projects.entity.Project;
 import com.terrum.projects.entity.ProjectStatus;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
@@ -11,6 +15,8 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface ProjectRepository extends JpaRepository<Project, Long> {
+
+    boolean existsBySlug(String slug);
 
     @EntityGraph(attributePaths = "lots")
     List<Project> findAllByOrderByNameAsc();
@@ -29,5 +35,81 @@ public interface ProjectRepository extends JpaRepository<Project, Long> {
             @Param("search") String search,
             @Param("status") ProjectStatus status,
             Pageable pageable
+    );
+
+    @Query(value = """
+            select new com.terrum.projects.dto.PublicProjectCardResponse(
+                p.id,
+                p.slug,
+                p.name,
+                p.location,
+                coalesce(p.shortDescription, substring(p.description, 1, 280)),
+                p.status,
+                p.startingPrice,
+                p.areaRange,
+                count(l.id),
+                p.mainImageUrl,
+                p.featured
+            )
+            from Project p
+            left join Lot l on l.project = p and l.status = :availableStatus
+            where p.published = true
+              and (:status is null or p.status = :status)
+              and (:featured is null or p.featured = :featured)
+              and (:location is null or lower(p.location) like lower(concat('%', :location, '%')))
+              and (:search is null
+                or lower(p.name) like lower(concat('%', :search, '%'))
+                or lower(p.location) like lower(concat('%', :search, '%'))
+                or lower(p.description) like lower(concat('%', :search, '%')))
+            group by p.id, p.slug, p.name, p.location, p.shortDescription, p.description, p.status,
+                p.startingPrice, p.areaRange, p.mainImageUrl, p.featured, p.sortOrder
+            """,
+            countQuery = """
+            select count(p)
+            from Project p
+            where p.published = true
+              and (:status is null or p.status = :status)
+              and (:featured is null or p.featured = :featured)
+              and (:location is null or lower(p.location) like lower(concat('%', :location, '%')))
+              and (:search is null
+                or lower(p.name) like lower(concat('%', :search, '%'))
+                or lower(p.location) like lower(concat('%', :search, '%'))
+                or lower(p.description) like lower(concat('%', :search, '%')))
+            """)
+    Page<PublicProjectCardResponse> searchPublicProjects(
+            @Param("search") String search,
+            @Param("location") String location,
+            @Param("status") ProjectStatus status,
+            @Param("featured") Boolean featured,
+            @Param("availableStatus") LotStatus availableStatus,
+            Pageable pageable
+    );
+
+    @Query("""
+            select new com.terrum.projects.dto.PublicProjectDetailResponse(
+                p.id,
+                p.slug,
+                p.name,
+                p.location,
+                coalesce(p.shortDescription, substring(p.description, 1, 280)),
+                p.description,
+                p.status,
+                p.startingPrice,
+                p.areaRange,
+                count(l.id),
+                p.mainImageUrl,
+                p.featured,
+                p.metaTitle,
+                p.metaDescription
+            )
+            from Project p
+            left join Lot l on l.project = p and l.status = :availableStatus
+            where p.published = true and p.slug = :slug
+            group by p.id, p.slug, p.name, p.location, p.shortDescription, p.description, p.status,
+                p.startingPrice, p.areaRange, p.mainImageUrl, p.featured, p.metaTitle, p.metaDescription
+            """)
+    Optional<PublicProjectDetailResponse> findPublicDetailBySlug(
+            @Param("slug") String slug,
+            @Param("availableStatus") LotStatus availableStatus
     );
 }

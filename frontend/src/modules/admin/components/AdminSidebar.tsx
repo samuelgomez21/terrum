@@ -1,5 +1,6 @@
 import { NavLink } from 'react-router-dom';
 import { Building2, LayoutDashboard, MapPinned, Users } from 'lucide-react';
+import { TerrumBrand } from '../../shared/components/TerrumBrand';
 
 const adminNavItems = [
   { to: '/admin', label: 'Resumen', icon: LayoutDashboard, end: true },
@@ -11,11 +12,7 @@ export function AdminSidebar() {
   return (
     <aside className="admin-sidebar" aria-label="Navegación administrativa">
       <div className="admin-sidebar-brand">
-        <span className="brand-mark">T</span>
-        <div>
-          <strong>Terrum</strong>
-          <span>Administración</span>
-        </div>
+        <TerrumBrand context="admin-sidebar" />
       </div>
       <nav className="admin-nav">
         {adminNavItems.map((item) => {

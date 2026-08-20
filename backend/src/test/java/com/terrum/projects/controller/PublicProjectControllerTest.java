@@ -1,13 +1,19 @@
 package com.terrum.projects.controller;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.terrum.projects.entity.Project;
+import com.terrum.projects.repository.ProjectRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -19,11 +25,189 @@ class PublicProjectControllerTest {
     @Autowired
     private MockMvc mockMvc;
 
+    @Autowired
+    private ObjectMapper objectMapper;
+
+    @Autowired
+    private ProjectRepository projectRepository;
+
     @Test
     void shouldExposePublicProjectCatalog() throws Exception {
-        mockMvc.perform(get("/api/v1/public/projects"))
+        mockMvc.perform(get("/api/v1/public/projects")
+                        .param("page", "0")
+                        .param("size", "12"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.name == 'Mirador del Valle')]").exists())
-                .andExpect(jsonPath("$[?(@.name == 'Mirador del Valle')].availableLots").value(2));
+                .andExpect(jsonPath("$.content[?(@.name == 'Mirador del Valle')]").exists())
+                .andExpect(jsonPath("$.content[?(@.name == 'Mirador del Valle')].availableLots").value(2))
+                .andExpect(jsonPath("$.page").value(0))
+                .andExpect(jsonPath("$.size").value(12));
+    }
+
+    @Test
+    void shouldGenerateUniqueSlugForNewProjects() throws Exception {
+        String token = loginAndGetToken();
+
+        createProject(token, duplicateSlugPayload("Reserva Terrum Café", "RTC-01"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.slug").value("reserva-terrum-cafe"));
+
+        createProject(token, duplicateSlugPayload("Reserva Terrum Café", "RTC-02"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.slug").value("reserva-terrum-cafe-2"));
+    }
+
+    @Test
+    void shouldNotChangeSlugWhenNameChanges() throws Exception {
+        String token = loginAndGetToken();
+        String response = createProject(token, duplicateSlugPayload("Slug Persistente Terrum", "SPT-01"))
+                .andExpect(status().isCreated())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+
+        JsonNode json = objectMapper.readTree(response);
+        Long projectId = json.get("id").asLong();
+        String originalSlug = json.get("slug").asText();
+
+        Project project = projectRepository.findById(projectId).orElseThrow();
+        project.setName("Nombre Comercial Editado");
+        projectRepository.saveAndFlush(project);
+
+        mockMvc.perform(get("/api/v1/public/projects/{slug}", originalSlug))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.slug").value(originalSlug))
+                .andExpect(jsonPath("$.name").value("Nombre Comercial Editado"));
+    }
+
+    @Test
+    void shouldExposeOnlyPublishedProjectsInPublicCatalog() throws Exception {
+        String token = loginAndGetToken();
+        createProject(token, unpublishedProjectPayload()).andExpect(status().isCreated());
+
+        mockMvc.perform(get("/api/v1/public/projects").param("search", "Proyecto Oculto P1B"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(0));
+    }
+
+    @Test
+    void shouldSupportPublicPaginationAndFilters() throws Exception {
+        String token = loginAndGetToken();
+        createProject(token, featuredProjectPayload()).andExpect(status().isCreated());
+
+        mockMvc.perform(get("/api/v1/public/projects")
+                        .param("search", "Filtro Destacado P1B")
+                        .param("featured", "true")
+                        .param("page", "0")
+                        .param("size", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].name").value("Filtro Destacado P1B"))
+                .andExpect(jsonPath("$.content[0].featured").value(true))
+                .andExpect(jsonPath("$.page").value(0))
+                .andExpect(jsonPath("$.size").value(1))
+                .andExpect(jsonPath("$.totalElements").value(1));
+    }
+
+    @Test
+    void shouldExposePublishedProjectDetailBySlug() throws Exception {
+        mockMvc.perform(get("/api/v1/public/projects/project-1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.slug").value("project-1"))
+                .andExpect(jsonPath("$.availableLots").value(2));
+    }
+
+    @Test
+    void shouldNotExposeUnpublishedProjectBySlug() throws Exception {
+        String token = loginAndGetToken();
+        String response = createProject(token, unpublishedProjectPayload())
+                .andExpect(status().isCreated())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        String slug = objectMapper.readTree(response).get("slug").asText();
+
+        mockMvc.perform(get("/api/v1/public/projects/{slug}", slug))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void shouldReturnNotFoundForUnknownSlug() throws Exception {
+        mockMvc.perform(get("/api/v1/public/projects/no-existe-p1b"))
+                .andExpect(status().isNotFound());
+    }
+
+    private org.springframework.test.web.servlet.ResultActions createProject(String token, String payload) throws Exception {
+        return mockMvc.perform(post("/api/v1/admin/projects")
+                .header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(payload));
+    }
+
+    private String loginAndGetToken() throws Exception {
+        String response = mockMvc.perform(post("/api/v1/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "email": "superadmin@terrum.local",
+                                  "password": "SuperAdmin123*"
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+
+        return objectMapper.readTree(response).get("accessToken").asText();
+    }
+
+    private String duplicateSlugPayload(String name, String lotCode) {
+        return """
+                {
+                  "name": "%s",
+                  "location": "Quimbaya, Quindio",
+                  "description": "Proyecto para validar reglas comerciales de slug.",
+                  "shortDescription": "Resumen comercial de prueba.",
+                  "status": "ACTIVE",
+                  "startingPrice": 101000000,
+                  "areaRange": "1000 m2 - 1600 m2",
+                  "published": true,
+                  "lots": [{ "code": "%s", "areaSquareMeters": 1000, "price": 101000000, "status": "AVAILABLE" }]
+                }
+                """.formatted(name, lotCode);
+    }
+
+    private String unpublishedProjectPayload() {
+        return """
+                {
+                  "name": "Proyecto Oculto P1B",
+                  "location": "Armenia, Quindio",
+                  "description": "Proyecto administrativo que no debe exponerse publicamente.",
+                  "status": "ACTIVE",
+                  "startingPrice": 110000000,
+                  "areaRange": "1200 m2 - 1800 m2",
+                  "published": false,
+                  "lots": [{ "code": "OP1B-01", "areaSquareMeters": 1200, "price": 110000000, "status": "AVAILABLE" }]
+                }
+                """;
+    }
+
+    private String featuredProjectPayload() {
+        return """
+                {
+                  "name": "Filtro Destacado P1B",
+                  "location": "Montenegro, Quindio",
+                  "description": "Proyecto destacado para validar filtros publicos.",
+                  "shortDescription": "Proyecto destacado filtrable.",
+                  "status": "ACTIVE",
+                  "startingPrice": 130000000,
+                  "areaRange": "1300 m2 - 1900 m2",
+                  "featured": true,
+                  "published": true,
+                  "sortOrder": 1,
+                  "mainImageUrl": "https://example.com/proyecto.jpg",
+                  "metaTitle": "Filtro Destacado P1B",
+                  "metaDescription": "Metadata de prueba para proyecto destacado.",
+                  "lots": [{ "code": "FDP1B-01", "areaSquareMeters": 1300, "price": 130000000, "status": "AVAILABLE" }]
+                }
+                """;
     }
 }

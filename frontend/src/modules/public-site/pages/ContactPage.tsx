@@ -1,8 +1,14 @@
+import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Camera, MessageCircle } from 'lucide-react';
 import { buildWhatsappUrl, publicContactLinks } from '../config/contactLinks';
+import { setPageMetadata } from '../../shared/utils/seo';
 
 export function ContactPage() {
+  useEffect(() => {
+    setPageMetadata('Contacto | Terrum Inversiones', 'Canales de contacto comercial para proyectos campestres de Terrum Inversiones.');
+  }, []);
+
   return (
     <section className="simple-page contact-page">
       <div className="page-heading">

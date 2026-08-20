@@ -28,11 +28,17 @@ public class Project {
     @Column(nullable = false, length = 160)
     private String name;
 
+    @Column(nullable = false, length = 180)
+    private String slug;
+
     @Column(nullable = false, length = 160)
     private String location;
 
     @Column(nullable = false, columnDefinition = "TEXT")
     private String description;
+
+    @Column(length = 280)
+    private String shortDescription;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 40)
@@ -43,6 +49,24 @@ public class Project {
 
     @Column(nullable = false, length = 80)
     private String areaRange;
+
+    @Column(nullable = false)
+    private boolean featured;
+
+    @Column(nullable = false)
+    private boolean published = true;
+
+    @Column(nullable = false)
+    private int sortOrder;
+
+    @Column(columnDefinition = "TEXT")
+    private String mainImageUrl;
+
+    @Column(length = 180)
+    private String metaTitle;
+
+    @Column(length = 300)
+    private String metaDescription;
 
     @Column(nullable = false)
     private OffsetDateTime createdAt;
@@ -65,6 +89,14 @@ public class Project {
         this.name = name;
     }
 
+    public String getSlug() {
+        return slug;
+    }
+
+    public void setSlug(String slug) {
+        this.slug = slug;
+    }
+
     public String getLocation() {
         return location;
     }
@@ -79,6 +111,14 @@ public class Project {
 
     public void setDescription(String description) {
         this.description = description;
+    }
+
+    public String getShortDescription() {
+        return shortDescription;
+    }
+
+    public void setShortDescription(String shortDescription) {
+        this.shortDescription = shortDescription;
     }
 
     public ProjectStatus getStatus() {
@@ -103,6 +143,54 @@ public class Project {
 
     public void setAreaRange(String areaRange) {
         this.areaRange = areaRange;
+    }
+
+    public boolean isFeatured() {
+        return featured;
+    }
+
+    public void setFeatured(boolean featured) {
+        this.featured = featured;
+    }
+
+    public boolean isPublished() {
+        return published;
+    }
+
+    public void setPublished(boolean published) {
+        this.published = published;
+    }
+
+    public int getSortOrder() {
+        return sortOrder;
+    }
+
+    public void setSortOrder(int sortOrder) {
+        this.sortOrder = sortOrder;
+    }
+
+    public String getMainImageUrl() {
+        return mainImageUrl;
+    }
+
+    public void setMainImageUrl(String mainImageUrl) {
+        this.mainImageUrl = mainImageUrl;
+    }
+
+    public String getMetaTitle() {
+        return metaTitle;
+    }
+
+    public void setMetaTitle(String metaTitle) {
+        this.metaTitle = metaTitle;
+    }
+
+    public String getMetaDescription() {
+        return metaDescription;
+    }
+
+    public void setMetaDescription(String metaDescription) {
+        this.metaDescription = metaDescription;
     }
 
     public List<Lot> getLots() {
