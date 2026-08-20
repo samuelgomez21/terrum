@@ -13,6 +13,7 @@ import com.terrum.projects.entity.LotStatus;
 import com.terrum.projects.entity.Project;
 import com.terrum.projects.entity.ProjectStatus;
 import com.terrum.projects.repository.ProjectRepository;
+import com.terrum.projects.repository.ProjectDocumentRepository;
 import com.terrum.projects.repository.LotRepository;
 import com.terrum.shared.pagination.PageResponse;
 import java.util.Comparator;
@@ -37,17 +38,20 @@ public class AdminProjectService {
     private final LotRepository lotRepository;
     private final LeadRepository leadRepository;
     private final ProjectSlugService projectSlugService;
+    private final ProjectDocumentRepository projectDocumentRepository;
 
     public AdminProjectService(
             ProjectRepository projectRepository,
             LotRepository lotRepository,
             LeadRepository leadRepository,
-            ProjectSlugService projectSlugService
+            ProjectSlugService projectSlugService,
+            ProjectDocumentRepository projectDocumentRepository
     ) {
         this.projectRepository = projectRepository;
         this.lotRepository = lotRepository;
         this.leadRepository = leadRepository;
         this.projectSlugService = projectSlugService;
+        this.projectDocumentRepository = projectDocumentRepository;
     }
 
     @Transactional(readOnly = true)
@@ -110,6 +114,7 @@ public class AdminProjectService {
         project.setLocation(request.location().trim());
         project.setDescription(request.description().trim());
         project.setShortDescription(cleanNullable(request.shortDescription()));
+        project.setStatus(request.status());
         project.setStartingPrice(request.startingPrice());
         project.setAreaRange(request.areaRange().trim());
         project.setFeatured(Boolean.TRUE.equals(request.featured()));
@@ -141,7 +146,9 @@ public class AdminProjectService {
                         lot.getCode(),
                         lot.getAreaSquareMeters(),
                         lot.getPrice(),
-                        lot.getStatus()
+                        lot.getStatus(),
+                        lot.getTopography(),
+                        lot.getCommercialNote()
                 ))
                 .toList();
 
@@ -166,8 +173,21 @@ public class AdminProjectService {
                 project.getSortOrder(),
                 project.getMetaTitle(),
                 project.getMetaDescription(),
+                toMediaCollection(project.getId()),
                 lots
         );
+    }
+
+    private com.terrum.projects.dto.ProjectMediaCollectionResponse toMediaCollection(Long projectId) {
+        List<com.terrum.projects.entity.ProjectDocument> documents = projectDocumentRepository.findByProjectIdAndActiveTrueOrderBySortOrderAscIdAsc(projectId);
+        com.terrum.projects.dto.ProjectMediaResponse cover = documents.stream().filter(document -> document.getType() == com.terrum.projects.entity.ProjectDocumentType.COVER).findFirst().map(this::toMediaResponse).orElse(null);
+        com.terrum.projects.dto.ProjectMediaResponse plan = documents.stream().filter(document -> document.getType() == com.terrum.projects.entity.ProjectDocumentType.PLAN).findFirst().map(this::toMediaResponse).orElse(null);
+        List<com.terrum.projects.dto.ProjectMediaResponse> gallery = documents.stream().filter(document -> document.getType() == com.terrum.projects.entity.ProjectDocumentType.GALLERY_IMAGE).map(this::toMediaResponse).toList();
+        return new com.terrum.projects.dto.ProjectMediaCollectionResponse(cover, gallery, plan);
+    }
+
+    private com.terrum.projects.dto.ProjectMediaResponse toMediaResponse(com.terrum.projects.entity.ProjectDocument document) {
+        return new com.terrum.projects.dto.ProjectMediaResponse(document.getId(), document.getType(), document.getPublicUrl(), document.getOriginalFilename(), document.getContentType(), "application/pdf".equals(document.getContentType()) ? "PDF" : "IMAGE", document.getSizeBytes(), document.getSortOrder());
     }
 
     private void validateUniqueLotCodes(CreateProjectRequest request) {
@@ -187,6 +207,8 @@ public class AdminProjectService {
         lot.setAreaSquareMeters(request.areaSquareMeters());
         lot.setPrice(request.price());
         lot.setStatus(request.status());
+        lot.setTopography(cleanNullable(request.topography()));
+        lot.setCommercialNote(cleanNullable(request.commercialNote()));
         return lot;
     }
 

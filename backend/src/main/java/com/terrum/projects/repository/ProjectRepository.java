@@ -56,7 +56,8 @@ public interface ProjectRepository extends JpaRepository<Project, Long> {
                 p.areaRange,
                 count(l.id),
                 p.mainImageUrl,
-                p.featured
+                p.featured,
+                null
             )
             from Project p
             left join Lot l on l.project = p and l.status = :availableStatus
@@ -107,7 +108,8 @@ public interface ProjectRepository extends JpaRepository<Project, Long> {
                 p.mainImageUrl,
                 p.featured,
                 p.metaTitle,
-                p.metaDescription
+                p.metaDescription,
+                null
             )
             from Project p
             left join Lot l on l.project = p and l.status = :availableStatus

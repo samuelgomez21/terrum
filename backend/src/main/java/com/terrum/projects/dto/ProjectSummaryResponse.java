@@ -21,6 +21,7 @@ public record ProjectSummaryResponse(
         int sortOrder,
         String metaTitle,
         String metaDescription,
+        ProjectMediaCollectionResponse media,
         List<LotSummaryResponse> lots
 ) {
 }

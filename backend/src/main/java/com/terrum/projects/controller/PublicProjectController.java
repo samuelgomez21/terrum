@@ -3,8 +3,10 @@ package com.terrum.projects.controller;
 import com.terrum.projects.dto.PublicProjectCardResponse;
 import com.terrum.projects.dto.PublicProjectDetailResponse;
 import com.terrum.projects.dto.PublicProjectLotsResponse;
+import com.terrum.projects.dto.ProjectMediaCollectionResponse;
 import com.terrum.projects.entity.LotStatus;
 import com.terrum.projects.entity.ProjectStatus;
+import com.terrum.projects.service.ProjectMediaService;
 import com.terrum.projects.service.PublicProjectService;
 import java.math.BigDecimal;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -19,9 +21,11 @@ import com.terrum.shared.pagination.PageResponse;
 public class PublicProjectController {
 
     private final PublicProjectService publicProjectService;
+    private final ProjectMediaService projectMediaService;
 
-    public PublicProjectController(PublicProjectService publicProjectService) {
+    public PublicProjectController(PublicProjectService publicProjectService, ProjectMediaService projectMediaService) {
         this.publicProjectService = publicProjectService;
+        this.projectMediaService = projectMediaService;
     }
 
     @GetMapping
@@ -39,6 +43,11 @@ public class PublicProjectController {
     @GetMapping("/{slug}")
     PublicProjectDetailResponse findPublicProjectBySlug(@PathVariable String slug) {
         return publicProjectService.findPublicProjectBySlug(slug);
+    }
+
+    @GetMapping("/{slug}/media")
+    ProjectMediaCollectionResponse findPublicProjectMedia(@PathVariable String slug) {
+        return projectMediaService.getPublicProjectMedia(slug);
     }
 
     @GetMapping("/{slug}/lots")

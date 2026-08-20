@@ -48,9 +48,9 @@ export function AdminProjectsPage() {
         <div className="admin-project-list">
           {projects.map((project) => (
             <article className="admin-project-item" key={project.id}>
-              <div><strong>{project.name}</strong><span>{project.location} · {project.published ? 'Publicado' : 'No publicado'}</span></div>
+              <div><strong>{project.name}</strong><span>{project.location}</span><span className={project.published ? 'status-ok' : 'status-off'}>{project.published ? 'Publicado' : 'Borrador'}</span>{project.featured && <span className="featured-pill">Destacado</span>}</div>
               <dl><div><dt>Estado</dt><dd>{getProjectStatusLabel(project.status)}</dd></div><div><dt>Lotes</dt><dd>{project.availableLots} disponibles</dd></div><div><dt>Desde</dt><dd>{formatCurrency(project.startingPrice)}</dd></div></dl>
-              <div className="button-row"><Link to={`/admin/proyectos/${project.id}`}>Editar</Link><Link to={`/admin/proyectos/${project.id}/lotes`}>Administrar lotes</Link></div>
+              <div className="button-row"><Link to={`/admin/proyectos/${project.id}`}>Editar</Link><Link to={`/admin/proyectos/${project.id}/lotes`}>Lotes</Link>{project.published && <Link to={`/proyectos/${project.slug}`}>Ver público</Link>}</div>
             </article>
           ))}
           {projects.length === 0 && <p className="empty-state">No hay proyectos que coincidan con los filtros.</p>}

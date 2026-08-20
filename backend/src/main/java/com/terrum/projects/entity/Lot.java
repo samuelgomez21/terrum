@@ -41,6 +41,12 @@ public class Lot {
     @Column(nullable = false, length = 40)
     private LotStatus status;
 
+    @Column(length = 80)
+    private String topography;
+
+    @Column(length = 240)
+    private String commercialNote;
+
     @Column(nullable = false)
     private OffsetDateTime createdAt;
 
@@ -89,6 +95,22 @@ public class Lot {
 
     public void setStatus(LotStatus status) {
         this.status = status;
+    }
+
+    public String getTopography() {
+        return topography;
+    }
+
+    public void setTopography(String topography) {
+        this.topography = topography;
+    }
+
+    public String getCommercialNote() {
+        return commercialNote;
+    }
+
+    public void setCommercialNote(String commercialNote) {
+        this.commercialNote = commercialNote;
     }
 
     @PrePersist

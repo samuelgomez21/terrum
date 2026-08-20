@@ -21,6 +21,12 @@ public record UpsertLotRequest(
         BigDecimal price,
 
         @NotNull(message = "El estado del lote es obligatorio")
-        LotStatus status
+        LotStatus status,
+
+        @Size(max = 80, message = "La topografia no puede superar 80 caracteres")
+        String topography,
+
+        @Size(max = 240, message = "La observacion comercial no puede superar 240 caracteres")
+        String commercialNote
 ) {
 }

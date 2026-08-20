@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { MessageCircle, Search } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { getPublicProjects } from '../api/publicProjectsApi';
 import { PublicProjectCard } from '../components/PublicProjectCard';
@@ -7,6 +7,7 @@ import { buildWhatsappUrl } from '../config/contactLinks';
 import { FeedbackState } from '../../shared/components/FeedbackState';
 import { setPageMetadata } from '../../shared/utils/seo';
 import type { PageResponse, ProjectStatus, PublicProjectCard as PublicProjectCardData } from '../../shared/types/domain';
+import { WhatsAppBrandIcon } from '../../shared/components/SocialIcons';
 
 const pageSize = 12;
 
@@ -77,6 +78,7 @@ export function ProjectCatalogPage() {
   }
 
   const projects = projectsPage?.content ?? [];
+  const activeFiltersCount = [search, location, status, featured === true ? 'featured' : ''].filter(Boolean).length;
 
   return (
     <section className="catalog-page">
@@ -88,7 +90,7 @@ export function ProjectCatalogPage() {
         </p>
         <div className="catalog-heading-actions">
           <a className="primary-action" href={buildWhatsappUrl('Hola Terrum, quiero ayuda para elegir un proyecto campestre.')} target="_blank" rel="noreferrer">
-            <MessageCircle size={18} aria-hidden="true" /> Asesoría por WhatsApp
+            <WhatsAppBrandIcon size={18} /> Asesoría por WhatsApp
           </a>
           <span>Catálogo público con información comercial actualizada.</span>
         </div>
@@ -96,8 +98,11 @@ export function ProjectCatalogPage() {
 
       <form className="catalog-filters" onSubmit={handleSubmit}>
         <div className="catalog-filters-title">
-          <Search size={18} aria-hidden="true" />
-          <strong>Filtra oportunidades</strong>
+          <span><Search size={18} aria-hidden="true" /></span>
+          <div>
+            <strong>Herramientas de exploración</strong>
+            <small>{activeFiltersCount > 0 ? `${activeFiltersCount} filtro${activeFiltersCount === 1 ? '' : 's'} activo${activeFiltersCount === 1 ? '' : 's'}` : 'Busca, ordena visualmente y compara sin ruido.'}</small>
+          </div>
         </div>
         <label>
           <span>Buscar</span>

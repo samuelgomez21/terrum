@@ -1,9 +1,10 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Camera, MessageCircle } from 'lucide-react';
+import { MessageCircle } from 'lucide-react';
 import { buildWhatsappUrl, publicContactLinks } from '../config/contactLinks';
 import { setPageMetadata } from '../../shared/utils/seo';
 import { InterestForm } from '../components/InterestForm';
+import { InstagramBrandIcon } from '../../shared/components/SocialIcons';
 
 export function ContactPage() {
   useEffect(() => {
@@ -20,14 +21,15 @@ export function ContactPage() {
         </p>
       </div>
       <div className="info-panel">
-        <h2>Información comercial</h2>
-        <p>Los enlaces actuales son temporales y quedan listos para reemplazar por los canales oficiales de Terrum.</p>
+        <span className="eyebrow">Canales directos</span>
+        <h2>Información comercial clara, sin pasos innecesarios.</h2>
+        <p>Escríbenos para revisar disponibilidad, resolver dudas de ubicación, precio desde o coordinar una visita según el proyecto que te interese.</p>
         <div className="contact-actions">
           <a className="primary-action" href={buildWhatsappUrl('Hola Terrum, quiero información comercial sobre proyectos campestres.')} target="_blank" rel="noreferrer">
             <MessageCircle size={18} aria-hidden="true" /> WhatsApp
           </a>
           <a className="secondary-action" href={publicContactLinks.instagramUrl} target="_blank" rel="noreferrer">
-            <Camera size={18} aria-hidden="true" /> Instagram
+            <InstagramBrandIcon size={18} /> Instagram
           </a>
           <Link className="secondary-action" to="/proyectos">Ver proyectos disponibles</Link>
         </div>

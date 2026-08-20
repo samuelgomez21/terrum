@@ -1,8 +1,9 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, MessageCircle, MapPin } from 'lucide-react';
+import { ArrowRight, MapPin } from 'lucide-react';
 import type { PublicProjectCard as PublicProjectCardData } from '../../shared/types/domain';
 import { formatCurrency, getProjectStatusLabel } from '../../shared/utils/formatters';
 import { buildWhatsappUrl } from '../config/contactLinks';
+import { WhatsAppBrandIcon } from '../../shared/components/SocialIcons';
 
 type PublicProjectCardProps = {
   project: PublicProjectCardData;
@@ -10,11 +11,12 @@ type PublicProjectCardProps = {
 
 export function PublicProjectCard({ project }: PublicProjectCardProps) {
   const whatsappMessage = `Hola Terrum, quiero recibir información sobre ${project.name}.`;
+  const coverUrl = project.media?.cover?.url || project.mainImageUrl;
 
   return (
     <article className="public-project-card">
-      {project.mainImageUrl ? (
-        <img className="project-main-image" src={project.mainImageUrl} alt={`Imagen principal de ${project.name}`} loading="lazy" />
+      {coverUrl ? (
+        <img className="project-main-image" src={coverUrl} alt={`Imagen principal de ${project.name}`} loading="lazy" />
       ) : (
         <div className="project-visual-placeholder" role="img" aria-label={`Imagen pendiente del proyecto ${project.name}`}>
           <em>Terrum</em>
@@ -43,7 +45,7 @@ export function PublicProjectCard({ project }: PublicProjectCardProps) {
         <div className="project-card-actions">
           <Link className="text-link" to={`/proyectos/${project.slug}`}>Ver detalle <ArrowRight size={16} aria-hidden="true" /></Link>
           <a className="text-link whatsapp-text-link" href={buildWhatsappUrl(whatsappMessage)} target="_blank" rel="noreferrer">
-            <MessageCircle size={16} aria-hidden="true" /> WhatsApp
+            <WhatsAppBrandIcon size={16} /> WhatsApp
           </a>
         </div>
       </div>

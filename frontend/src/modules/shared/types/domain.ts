@@ -7,6 +7,28 @@ export type LotSummary = {
   areaSquareMeters: number;
   price: number;
   status: LotStatus;
+  topography?: string | null;
+  commercialNote?: string | null;
+};
+
+export type ProjectMediaType = 'COVER' | 'GALLERY_IMAGE' | 'PLAN';
+export type ProjectMediaFileKind = 'IMAGE' | 'PDF';
+
+export type ProjectMedia = {
+  id: number;
+  type: ProjectMediaType;
+  url: string;
+  originalFilename: string | null;
+  contentType: string | null;
+  fileKind: ProjectMediaFileKind;
+  sizeBytes: number | null;
+  sortOrder: number;
+};
+
+export type ProjectMediaCollection = {
+  cover: ProjectMedia | null;
+  gallery: ProjectMedia[];
+  plan: ProjectMedia | null;
 };
 
 export type AdminLot = LotSummary & {
@@ -41,6 +63,7 @@ export type ProjectSummary = {
   sortOrder?: number;
   metaTitle?: string | null;
   metaDescription?: string | null;
+  media?: ProjectMediaCollection | null;
   lots: LotSummary[];
 };
 
@@ -70,16 +93,20 @@ export type CreateProjectPayload = {
     areaSquareMeters: number;
     price: number;
     status: LotStatus;
+    topography?: string;
+    commercialNote?: string;
   }>;
 };
 
-export type UpdateProjectPayload = Omit<CreateProjectPayload, 'status' | 'lots'>;
+export type UpdateProjectPayload = Omit<CreateProjectPayload, 'lots'>;
 
 export type UpsertLotPayload = {
   code: string;
   areaSquareMeters: number;
   price: number;
   status: LotStatus;
+  topography?: string;
+  commercialNote?: string;
 };
 
 export type LeadStatus = 'NEW' | 'CONTACTED' | 'INTERESTED' | 'DISCARDED';
