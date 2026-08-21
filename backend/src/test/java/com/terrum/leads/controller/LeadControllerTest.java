@@ -44,7 +44,7 @@ class LeadControllerTest {
 
     @Test
     void shouldRejectAdminLeadsWithoutTokenAndAllowStatusChange() throws Exception {
-        mockMvc.perform(get("/api/v1/admin/leads")).andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/v1/admin/leads")).andExpect(status().isUnauthorized());
 
         mockMvc.perform(post("/api/v1/public/leads").contentType(MediaType.APPLICATION_JSON).content("{\"fullName\":\"Lead Estado P1C\",\"phone\":\"3007654321\"}"))
                 .andExpect(status().isCreated());
@@ -135,7 +135,7 @@ class LeadControllerTest {
     }
 
     private String loginAndGetToken() throws Exception {
-        String response = mockMvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON).content("{\"email\":\"superadmin@terrum.local\",\"password\":\"SuperAdmin123*\"}"))
+        String response = mockMvc.perform(post("/api/v1/auth/login").with(request -> { request.setRemoteAddr("10.20.0.5"); return request; }).contentType(MediaType.APPLICATION_JSON).content("{\"email\":\"superadmin@terrum.local\",\"password\":\"SuperAdmin123*\"}"))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         return objectMapper.readTree(response).get("accessToken").asText();
     }

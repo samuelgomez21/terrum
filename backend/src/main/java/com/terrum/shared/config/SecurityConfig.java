@@ -1,11 +1,15 @@
 package com.terrum.shared.config;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.terrum.auth.security.JwtAuthenticationFilter;
+import com.terrum.shared.error.ApiErrorResponse;
+import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.MediaType;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -27,14 +31,17 @@ public class SecurityConfig {
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final List<String> allowedOrigins;
     private final boolean swaggerEnabled;
+    private final ObjectMapper objectMapper;
 
     public SecurityConfig(
             JwtAuthenticationFilter jwtAuthenticationFilter,
             @Value("${terrum.security.allowed-origins:http://localhost}") String allowedOriginsStr,
-            @Value("${springdoc.api-docs.enabled:true}") boolean swaggerEnabled) {
+            @Value("${springdoc.api-docs.enabled:true}") boolean swaggerEnabled,
+            ObjectMapper objectMapper) {
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
         this.allowedOrigins = Arrays.asList(allowedOriginsStr.split(","));
         this.swaggerEnabled = swaggerEnabled;
+        this.objectMapper = objectMapper;
     }
 
     @Bean
@@ -45,15 +52,29 @@ public class SecurityConfig {
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .formLogin(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .exceptionHandling(exceptions -> exceptions
+                        .authenticationEntryPoint((request, response, exception) -> writeError(
+                                response,
+                                401,
+                                "No autenticado",
+                                List.of("Token ausente, invalido o expirado")
+                        ))
+                        .accessDeniedHandler((request, response, exception) -> writeError(
+                                response,
+                                403,
+                                "Acceso denegado",
+                                List.of("No tienes permisos para realizar esta accion")
+                        ))
+                )
                 .authorizeHttpRequests(auth -> {
                     var registry = auth
                             .requestMatchers(
                                     "/api/v1/health",
                                     "/api/v1/auth/login",
-                                     "/api/v1/auth/register",
-                                      "/api/v1/public/**",
-                                      "/actuator/health"
-                             ).permitAll();
+                                    "/api/v1/auth/register",
+                                    "/api/v1/public/**",
+                                    "/actuator/health"
+                            ).permitAll();
 
                     if (swaggerEnabled) {
                         registry.requestMatchers(
@@ -90,5 +111,20 @@ public class SecurityConfig {
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration);
         return source;
+    }
+
+    private void writeError(
+            jakarta.servlet.http.HttpServletResponse response,
+            int status,
+            String error,
+            List<String> messages) throws java.io.IOException {
+        response.setStatus(status);
+        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+        objectMapper.writeValue(response.getOutputStream(), new ApiErrorResponse(
+                Instant.now(),
+                status,
+                error,
+                messages
+        ));
     }
 }

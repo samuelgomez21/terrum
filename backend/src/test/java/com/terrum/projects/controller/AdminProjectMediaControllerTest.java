@@ -140,7 +140,7 @@ class AdminProjectMediaControllerTest {
     void shouldProtectAdminMediaEndpoints() throws Exception {
         MockMultipartFile cover = new MockMultipartFile("file", "cover.jpg", "image/jpeg", "fake-image".getBytes());
         mockMvc.perform(multipart("/api/v1/admin/projects/{projectId}/media/cover", 1L).file(cover))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
     }
 
     @Test
@@ -214,6 +214,7 @@ class AdminProjectMediaControllerTest {
 
     private String loginAndGetToken() throws Exception {
         String response = mockMvc.perform(post("/api/v1/auth/login")
+                        .with(request -> { request.setRemoteAddr("10.20.0.1"); return request; })
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"email":"superadmin@terrum.local","password":"SuperAdmin123*"}

@@ -168,6 +168,7 @@ class PublicProjectControllerTest {
 
     private String loginAndGetToken() throws Exception {
         String response = mockMvc.perform(post("/api/v1/auth/login")
+                        .with(request -> { request.setRemoteAddr("10.20.0.2"); return request; })
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {

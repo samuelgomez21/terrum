@@ -17,3 +17,4 @@ terrum:
     admin-email: superadmin@terrum.local
     admin-password: SuperAdmin123*
     allowed-origins: http://localhost
+    trust-forwarded-headers: false

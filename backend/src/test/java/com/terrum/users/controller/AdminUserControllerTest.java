@@ -55,7 +55,7 @@ class AdminUserControllerTest {
     @Test
     void shouldRejectAccessWithoutToken() throws Exception {
         mockMvc.perform(get("/api/v1/admin/users"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
     }
 
     // ── Invariante: solo SUPER_ADMIN puede crear SUPER_ADMIN ─────────────────

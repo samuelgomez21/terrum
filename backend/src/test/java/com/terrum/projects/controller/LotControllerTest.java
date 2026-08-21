@@ -93,7 +93,7 @@ class LotControllerTest {
         Long lotId = objectMapper.readTree(created).get("id").asLong();
 
         mockMvc.perform(delete("/api/v1/admin/lots/{lotId}", lotId))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
 
         mockMvc.perform(delete("/api/v1/admin/lots/{lotId}", lotId).header("Authorization", "Bearer " + token))
                 .andExpect(status().isNoContent());
@@ -145,7 +145,7 @@ class LotControllerTest {
     }
 
     private String loginAndGetToken() throws Exception {
-        String response = mockMvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON).content("{\"email\":\"superadmin@terrum.local\",\"password\":\"SuperAdmin123*\"}"))
+        String response = mockMvc.perform(post("/api/v1/auth/login").with(request -> { request.setRemoteAddr("10.20.0.4"); return request; }).contentType(MediaType.APPLICATION_JSON).content("{\"email\":\"superadmin@terrum.local\",\"password\":\"SuperAdmin123*\"}"))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         return objectMapper.readTree(response).get("accessToken").asText();
     }

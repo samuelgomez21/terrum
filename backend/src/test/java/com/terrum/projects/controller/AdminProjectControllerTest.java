@@ -32,7 +32,7 @@ class AdminProjectControllerTest {
         mockMvc.perform(post("/api/v1/admin/projects")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(validProjectPayload()))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
     }
 
     @Test
@@ -40,7 +40,7 @@ class AdminProjectControllerTest {
         mockMvc.perform(put("/api/v1/admin/projects/{id}", 1)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(updateProjectPayload("Proyecto sin token", "ACTIVE")))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
     }
 
     @Test
@@ -147,6 +147,7 @@ class AdminProjectControllerTest {
 
     private String loginAndGetToken() throws Exception {
         String response = mockMvc.perform(post("/api/v1/auth/login")
+                        .with(request -> { request.setRemoteAddr("10.20.0.3"); return request; })
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
