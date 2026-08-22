@@ -20,9 +20,6 @@ public record CreateLeadRequest(
         @Size(max = 1000, message = "El mensaje no puede superar 1000 caracteres")
         String message,
 
-        @Size(max = 60, message = "La fuente no puede superar 60 caracteres")
-        String source,
-
         Long projectId,
         Long lotId
 ) {

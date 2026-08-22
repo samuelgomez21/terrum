@@ -9,6 +9,7 @@ import com.terrum.projects.entity.Project;
 import com.terrum.projects.repository.LotRepository;
 import com.terrum.projects.repository.ProjectRepository;
 import com.terrum.shared.pagination.PageResponse;
+import com.terrum.shared.pagination.PaginationGuard;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
@@ -30,7 +31,7 @@ public class AdminLotService {
     @Transactional(readOnly = true)
     public PageResponse<AdminLotResponse> findLots(Long projectId, LotStatus status, String search, int page, int size) {
         ensureProjectExists(projectId);
-        int safePage = Math.max(page, 0);
+        int safePage = PaginationGuard.requirePageInRange(page, PaginationGuard.MAX_ADMIN_PAGE);
         int safeSize = Math.clamp(size, 1, 50);
         String cleanSearch = clean(search);
 

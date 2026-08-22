@@ -3,6 +3,7 @@ package com.terrum.leads.controller;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -13,11 +14,13 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.web.servlet.MockMvc;
 
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
+@DirtiesContext(classMode = DirtiesContext.ClassMode.BEFORE_EACH_TEST_METHOD)
 class LeadControllerTest {
 
     @Autowired MockMvc mockMvc;
@@ -134,6 +137,96 @@ class LeadControllerTest {
                 .andExpect(status().isBadRequest());
     }
 
+
+    @Test
+    void shouldRejectUnpublishedProjectAndLotForPublicLead() throws Exception {
+        String token = loginAndGetToken();
+        var project = createProject(token, "Lead Proyecto No Publicado P1", "LNP-01", false);
+        Long projectId = project.get("id").asLong();
+        Long lotId = project.get("lots").get(0).get("id").asLong();
+
+        mockMvc.perform(post("/api/v1/public/leads")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"fullName":"Lead No Publicado","phone":"3009001001","projectId":%d}
+                                """.formatted(projectId)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.messages[0]").value("Referencia publica no valida"));
+
+        mockMvc.perform(post("/api/v1/public/leads")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"fullName":"Lead Lote No Publicado","phone":"3009001002","lotId":%d}
+                                """.formatted(lotId)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.messages[0]").value("Referencia publica no valida"));
+    }
+
+    @Test
+    void shouldIgnoreClientControlledSourceAndPersistPublicLeadAsWeb() throws Exception {
+        mockMvc.perform(post("/api/v1/public/leads")
+                        .with(request -> { request.setRemoteAddr("10.30.0.11"); return request; })
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"fullName":"Lead Intento Source Concierge","phone":"3009002001","source":"CONCIERGE"}
+                                """))
+                .andExpect(status().isCreated());
+
+        String token = loginAndGetToken();
+        mockMvc.perform(get("/api/v1/admin/leads")
+                        .header("Authorization", "Bearer " + token)
+                        .param("search", "Lead Intento Source Concierge"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].source").value("WEB"));
+    }
+
+    @Test
+    void shouldRateLimitPublicLeadsByNormalizedContact() throws Exception {
+        String email = "Rate.Contact.P1@Test.com";
+        for (int i = 0; i < 3; i++) {
+            int index = i;
+            mockMvc.perform(post("/api/v1/public/leads")
+                            .with(request -> { request.setRemoteAddr("10.30.1." + index); return request; })
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("""
+                                    {"fullName":"Lead Contact Rate","phone":"30090030%d","email":"%s"}
+                                    """.formatted(i, email)))
+                    .andExpect(status().isCreated());
+        }
+
+        mockMvc.perform(post("/api/v1/public/leads")
+                        .with(request -> { request.setRemoteAddr("10.30.1.99"); return request; })
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"fullName":"Lead Contact Rate Block","phone":"3009003099","email":"rate.contact.p1@test.com"}
+                                """))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().exists(org.springframework.http.HttpHeaders.RETRY_AFTER));
+    }
+
+    @Test
+    void shouldRateLimitPublicLeadsByIp() throws Exception {
+        String ip = "10.30.2.10";
+        for (int i = 0; i < 5; i++) {
+            mockMvc.perform(post("/api/v1/public/leads")
+                            .with(request -> { request.setRemoteAddr(ip); return request; })
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("""
+                                    {"fullName":"Lead Ip Rate %d","phone":"300901%04d"}
+                                    """.formatted(i, i)))
+                    .andExpect(status().isCreated());
+        }
+
+        mockMvc.perform(post("/api/v1/public/leads")
+                        .with(request -> { request.setRemoteAddr(ip); return request; })
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"fullName":"Lead Ip Rate Block","phone":"3009019999"}
+                                """))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().exists(org.springframework.http.HttpHeaders.RETRY_AFTER));
+    }
+
     private String loginAndGetToken() throws Exception {
         String response = mockMvc.perform(post("/api/v1/auth/login").with(request -> { request.setRemoteAddr("10.20.0.5"); return request; }).contentType(MediaType.APPLICATION_JSON).content("{\"email\":\"superadmin@terrum.local\",\"password\":\"SuperAdmin123*\"}"))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
@@ -141,12 +234,16 @@ class LeadControllerTest {
     }
 
     private com.fasterxml.jackson.databind.JsonNode createProject(String token, String name, String lotCode) throws Exception {
+        return createProject(token, name, lotCode, true);
+    }
+
+    private com.fasterxml.jackson.databind.JsonNode createProject(String token, String name, String lotCode, boolean published) throws Exception {
         String response = mockMvc.perform(post("/api/v1/admin/projects")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"name":"%s","location":"Armenia, Quindio","description":"Proyecto para validar leads P1C.","status":"ACTIVE","startingPrice":100000000,"areaRange":"1000 m2 - 1500 m2","published":true,"lots":[{"code":"%s","areaSquareMeters":1000,"price":100000000,"status":"AVAILABLE"}]}
-                                """.formatted(name, lotCode)))
+                                {"name":"%s","location":"Armenia, Quindio","description":"Proyecto para validar leads P1C.","status":"ACTIVE","startingPrice":100000000,"areaRange":"1000 m2 - 1500 m2","published":%s,"lots":[{"code":"%s","areaSquareMeters":1000,"price":100000000,"status":"AVAILABLE"}]}
+                                """.formatted(name, published, lotCode)))
                 .andExpect(status().isCreated())
                 .andReturn()
                 .getResponse()

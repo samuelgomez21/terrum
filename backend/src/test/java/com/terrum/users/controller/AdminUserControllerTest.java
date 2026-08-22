@@ -150,4 +150,25 @@ class AdminUserControllerTest {
                 // Ningún elemento de la lista debe tener role == SUPER_ADMIN
                 .andExpect(jsonPath("$.content[?(@.role == 'SUPER_ADMIN')]", hasSize(0)));
     }
+
+    @Test
+    @WithMockUser(roles = "SUPER_ADMIN")
+    void shouldRejectAdminUsersPageOutsideAllowedRangeWithoutClamping() throws Exception {
+        mockMvc.perform(get("/api/v1/admin/users")
+                        .param("page", "1000")
+                        .param("size", "10"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.page").value(1000));
+
+        mockMvc.perform(get("/api/v1/admin/users")
+                        .param("page", "1001")
+                        .param("size", "10"))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(get("/api/v1/admin/users")
+                        .param("page", "-1")
+                        .param("size", "10"))
+                .andExpect(status().isBadRequest());
+    }
+
 }

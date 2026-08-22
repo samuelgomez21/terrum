@@ -16,6 +16,7 @@ import com.terrum.projects.repository.ProjectRepository;
 import com.terrum.projects.repository.ProjectDocumentRepository;
 import com.terrum.projects.repository.LotRepository;
 import com.terrum.shared.pagination.PageResponse;
+import com.terrum.shared.pagination.PaginationGuard;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
@@ -56,7 +57,7 @@ public class AdminProjectService {
 
     @Transactional(readOnly = true)
     public PageResponse<ProjectSummaryResponse> findProjects(String search, ProjectStatus status, int page, int size) {
-        int safePage = Math.max(page, 0);
+        int safePage = PaginationGuard.requirePageInRange(page, PaginationGuard.MAX_ADMIN_PAGE);
         int safeSize = Math.clamp(size, 1, 50);
         String cleanSearch = search == null || search.isBlank() ? null : search.trim();
 

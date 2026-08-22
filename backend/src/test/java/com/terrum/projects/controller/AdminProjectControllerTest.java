@@ -145,6 +145,24 @@ class AdminProjectControllerTest {
                 .andExpect(status().is4xxClientError());
     }
 
+    @Test
+    void shouldRejectAdminProjectPageAboveOneThousandWithoutClamping() throws Exception {
+        String token = loginAndGetToken();
+
+        mockMvc.perform(get("/api/v1/admin/projects")
+                        .header("Authorization", "Bearer " + token)
+                        .param("page", "1000")
+                        .param("size", "10"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.page").value(1000));
+
+        mockMvc.perform(get("/api/v1/admin/projects")
+                        .header("Authorization", "Bearer " + token)
+                        .param("page", "1001")
+                        .param("size", "10"))
+                .andExpect(status().isBadRequest());
+    }
+
     private String loginAndGetToken() throws Exception {
         String response = mockMvc.perform(post("/api/v1/auth/login")
                         .with(request -> { request.setRemoteAddr("10.20.0.3"); return request; })

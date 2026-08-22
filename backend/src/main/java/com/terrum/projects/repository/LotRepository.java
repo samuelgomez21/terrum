@@ -15,6 +15,8 @@ public interface LotRepository extends JpaRepository<Lot, Long> {
 
     boolean existsByProjectIdAndCodeIgnoreCaseAndIdNot(Long projectId, String code, Long id);
 
+    java.util.Optional<Lot> findByIdAndProjectPublishedTrue(Long id);
+
     @Query(value = """
             select l from Lot l
             join fetch l.project p

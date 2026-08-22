@@ -201,6 +201,24 @@ class AuthControllerTest {
                 .andExpect(status().isTooManyRequests());
     }
 
+
+    @Test
+    void shouldNotExposePublicBuyerRegisterEndpoint() throws Exception {
+        String email = "public.register.disabled@test.com";
+
+        mockMvc.perform(post("/api/v1/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"fullName":"Public Register Disabled","email":"%s","password":"Password123*"}
+                                """.formatted(email)))
+                .andExpect(status().isUnauthorized());
+
+        org.junit.jupiter.api.Assertions.assertFalse(
+                userAccountRepository.existsByEmailIgnoreCase(email),
+                "El endpoint publico /auth/register no debe crear compradores"
+        );
+    }
+
     @Test
     void shouldRejectMissingTokenAsUnauthorized() throws Exception {
         mockMvc.perform(get("/api/v1/admin/users"))

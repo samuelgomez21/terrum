@@ -1,6 +1,7 @@
 package com.terrum.users.service;
 
 import com.terrum.shared.pagination.PageResponse;
+import com.terrum.shared.pagination.PaginationGuard;
 import com.terrum.users.dto.CreateUserRequest;
 import com.terrum.users.dto.RegisterBuyerRequest;
 import com.terrum.users.dto.UserSummaryResponse;
@@ -45,7 +46,7 @@ public class UserAccountService {
             throw new AccessDeniedException("Un administrador de Terrum no puede consultar usuarios Superadministradores");
         }
 
-        int safePage = Math.max(page, 0);
+        int safePage = PaginationGuard.requirePageInRange(page, PaginationGuard.MAX_ADMIN_PAGE);
         int safeSize = Math.clamp(size, 1, 50);
         String cleanSearch = search == null || search.isBlank() ? null : search.trim();
 

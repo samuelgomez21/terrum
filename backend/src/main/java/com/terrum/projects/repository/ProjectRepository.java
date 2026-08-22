@@ -18,6 +18,8 @@ public interface ProjectRepository extends JpaRepository<Project, Long> {
 
     boolean existsBySlug(String slug);
 
+    Optional<Project> findByIdAndPublishedTrue(Long id);
+
     @EntityGraph(attributePaths = "lots")
     Optional<Project> findBySlugAndPublishedTrue(String slug);
 

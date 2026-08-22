@@ -12,6 +12,7 @@ import com.terrum.projects.repository.LotRepository;
 import com.terrum.projects.repository.ProjectDocumentRepository;
 import com.terrum.projects.repository.ProjectRepository;
 import com.terrum.shared.pagination.PageResponse;
+import com.terrum.shared.pagination.PaginationGuard;
 import java.math.BigDecimal;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -45,7 +46,7 @@ public class PublicProjectService {
             int page,
             int size
     ) {
-        int safePage = Math.max(page, 0);
+        int safePage = PaginationGuard.requirePageInRange(page, PaginationGuard.MAX_PUBLIC_PAGE);
         int safeSize = Math.clamp(size, 1, 48);
         String cleanSearch = clean(search);
         String cleanLocation = clean(location);
@@ -84,7 +85,7 @@ public class PublicProjectService {
             int page,
             int size
     ) {
-        int safePage = Math.max(page, 0);
+        int safePage = PaginationGuard.requirePageInRange(page, PaginationGuard.MAX_PUBLIC_PAGE);
         int safeSize = Math.clamp(size, 1, 24);
         String cleanSearch = clean(search);
 

@@ -1,6 +1,7 @@
 package com.terrum.shared.error;
 
 import com.terrum.auth.rate.LoginRateLimitExceededException;
+import com.terrum.shared.rate.PublicRateLimitExceededException;
 import java.time.Instant;
 import java.util.List;
 import org.slf4j.Logger;
@@ -41,9 +42,12 @@ public class GlobalExceptionHandler {
         return buildResponse(HttpStatus.FORBIDDEN, "Acceso denegado", List.of("No tienes permisos para realizar esta accion"));
     }
 
-    @ExceptionHandler(LoginRateLimitExceededException.class)
-    ResponseEntity<ApiErrorResponse> handleRateLimit(LoginRateLimitExceededException exception) {
-        long retryAfterSeconds = Math.max(1, exception.getRetryAfter().toSeconds());
+    @ExceptionHandler({LoginRateLimitExceededException.class, PublicRateLimitExceededException.class})
+    ResponseEntity<ApiErrorResponse> handleRateLimit(RuntimeException exception) {
+        java.time.Duration retryAfter = exception instanceof LoginRateLimitExceededException loginException
+                ? loginException.getRetryAfter()
+                : ((PublicRateLimitExceededException) exception).getRetryAfter();
+        long retryAfterSeconds = Math.max(1, retryAfter.toSeconds());
         HttpHeaders headers = new HttpHeaders();
         headers.add(HttpHeaders.RETRY_AFTER, String.valueOf(retryAfterSeconds));
 

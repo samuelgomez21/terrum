@@ -159,6 +159,34 @@ class PublicProjectControllerTest {
                 .andExpect(status().isNotFound());
     }
 
+    @Test
+    void shouldRejectPublicPageAboveOneHundredWithoutClamping() throws Exception {
+        mockMvc.perform(get("/api/v1/public/projects")
+                        .param("page", "100")
+                        .param("size", "12"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.page").value(100));
+
+        mockMvc.perform(get("/api/v1/public/projects")
+                        .param("page", "101")
+                        .param("size", "12"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void shouldRejectPublicLotsPageAboveOneHundredWithoutClamping() throws Exception {
+        mockMvc.perform(get("/api/v1/public/projects/project-1/lots")
+                        .param("page", "100")
+                        .param("size", "12"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.lots.page").value(100));
+
+        mockMvc.perform(get("/api/v1/public/projects/project-1/lots")
+                        .param("page", "101")
+                        .param("size", "12"))
+                .andExpect(status().isBadRequest());
+    }
+
     private org.springframework.test.web.servlet.ResultActions createProject(String token, String payload) throws Exception {
         return mockMvc.perform(post("/api/v1/admin/projects")
                 .header("Authorization", "Bearer " + token)
