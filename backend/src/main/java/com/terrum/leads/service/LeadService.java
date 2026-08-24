@@ -14,6 +14,7 @@ import com.terrum.projects.repository.LotRepository;
 import com.terrum.projects.repository.ProjectRepository;
 import com.terrum.shared.pagination.PageResponse;
 import com.terrum.shared.pagination.PaginationGuard;
+import com.terrum.shared.persistence.LikePattern;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
@@ -90,7 +91,7 @@ public class LeadService {
         return PageResponse.from(leadRepository.searchLeads(
                 status,
                 projectId,
-                clean(search),
+                LikePattern.containsLowercase(search),
                 PageRequest.of(safePage, safeSize, Sort.by(Sort.Direction.DESC, "createdAt"))
         ).map(this::toAdminResponse));
     }

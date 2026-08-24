@@ -20,11 +20,11 @@ public interface UserAccountRepository extends JpaRepository<UserAccount, Long> 
             WHERE (:role IS NULL OR user.role = :role)
               AND (:excludeRole IS NULL OR user.role != :excludeRole)
               AND (:enabled IS NULL OR user.enabled = :enabled)
-              AND (:search IS NULL OR LOWER(user.fullName) LIKE LOWER(CONCAT('%', :search, '%'))
-                   OR LOWER(user.email) LIKE LOWER(CONCAT('%', :search, '%')))
+              AND (:searchPattern IS NULL OR LOWER(user.fullName) LIKE :searchPattern escape '!'
+                   OR LOWER(user.email) LIKE :searchPattern escape '!')
             """)
     Page<UserAccount> searchUsers(
-            @Param("search") String search,
+            @Param("searchPattern") String searchPattern,
             @Param("role") UserRole role,
             @Param("excludeRole") UserRole excludeRole,
             @Param("enabled") Boolean enabled,

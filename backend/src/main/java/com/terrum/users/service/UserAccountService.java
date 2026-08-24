@@ -2,6 +2,7 @@ package com.terrum.users.service;
 
 import com.terrum.shared.pagination.PageResponse;
 import com.terrum.shared.pagination.PaginationGuard;
+import com.terrum.shared.persistence.LikePattern;
 import com.terrum.users.dto.CreateUserRequest;
 import com.terrum.users.dto.RegisterBuyerRequest;
 import com.terrum.users.dto.UserSummaryResponse;
@@ -48,12 +49,12 @@ public class UserAccountService {
 
         int safePage = PaginationGuard.requirePageInRange(page, PaginationGuard.MAX_ADMIN_PAGE);
         int safeSize = Math.clamp(size, 1, 50);
-        String cleanSearch = search == null || search.isBlank() ? null : search.trim();
+        String searchPattern = LikePattern.containsLowercase(search);
 
         UserRole excludeRole = (actorRole == UserRole.ADMIN_TERRUM) ? UserRole.SUPER_ADMIN : null;
 
         return PageResponse.from(userAccountRepository.searchUsers(
-                cleanSearch,
+                searchPattern,
                 role,
                 excludeRole,
                 enabled,

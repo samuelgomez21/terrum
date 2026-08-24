@@ -9,8 +9,10 @@ import com.terrum.concierge.model.SearchIntent;
 import com.terrum.concierge.repository.ConciergeLotSearchProjection;
 import com.terrum.concierge.repository.ConciergeLotSearchRepository;
 import com.terrum.projects.entity.LotStatus;
+import com.terrum.shared.persistence.LikePattern;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.Locale;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
@@ -45,11 +47,11 @@ public class InventorySearchService {
                 intent.areaMax(),
                 intent.priceMin(),
                 intent.priceMax(),
-                toTopographySearchToken(intent.topography()),
-                clean(intent.location()),
-                clean(intent.project()),
+                LikePattern.containsLowercase(toTopographySearchToken(intent.topography())),
+                LikePattern.containsLowercase(intent.location()),
+                LikePattern.containsLowercase(intent.project()),
                 intent.featured(),
-                effectiveSearchText(intent),
+                LikePattern.containsLowercase(effectiveSearchText(intent)),
                 sortKey,
                 PageRequest.of(safePage(page), safeSize(size))
         ).map(this::toResult);
@@ -92,7 +94,7 @@ public class InventorySearchService {
         if (clean == null) {
             return null;
         }
-        String lower = clean.toLowerCase();
+        String lower = clean.toLowerCase(Locale.ROOT);
         if (lower.startsWith("plan")) {
             return "plan";
         }

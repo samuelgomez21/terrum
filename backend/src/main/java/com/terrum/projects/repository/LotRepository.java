@@ -26,7 +26,7 @@ public interface LotRepository extends JpaRepository<Lot, Long> {
               and (:areaMax is null or l.areaSquareMeters <= :areaMax)
               and (:priceMin is null or l.price >= :priceMin)
               and (:priceMax is null or l.price <= :priceMax)
-              and (:search is null or lower(l.code) like lower(concat('%', :search, '%')))
+              and (:searchPattern is null or lower(l.code) like :searchPattern escape '!')
             """,
             countQuery = """
             select count(l) from Lot l
@@ -37,7 +37,7 @@ public interface LotRepository extends JpaRepository<Lot, Long> {
               and (:areaMax is null or l.areaSquareMeters <= :areaMax)
               and (:priceMin is null or l.price >= :priceMin)
               and (:priceMax is null or l.price <= :priceMax)
-              and (:search is null or lower(l.code) like lower(concat('%', :search, '%')))
+              and (:searchPattern is null or lower(l.code) like :searchPattern escape '!')
             """)
     Page<Lot> searchPublicLots(
             @Param("slug") String slug,
@@ -46,7 +46,7 @@ public interface LotRepository extends JpaRepository<Lot, Long> {
             @Param("areaMax") BigDecimal areaMax,
             @Param("priceMin") BigDecimal priceMin,
             @Param("priceMax") BigDecimal priceMax,
-            @Param("search") String search,
+            @Param("searchPattern") String searchPattern,
             Pageable pageable
     );
 
@@ -55,18 +55,18 @@ public interface LotRepository extends JpaRepository<Lot, Long> {
             join fetch l.project p
             where p.id = :projectId
               and (:status is null or l.status = :status)
-              and (:search is null or lower(l.code) like lower(concat('%', :search, '%')))
+              and (:searchPattern is null or lower(l.code) like :searchPattern escape '!')
             """,
             countQuery = """
             select count(l) from Lot l
             where l.project.id = :projectId
               and (:status is null or l.status = :status)
-              and (:search is null or lower(l.code) like lower(concat('%', :search, '%')))
+              and (:searchPattern is null or lower(l.code) like :searchPattern escape '!')
             """)
     Page<Lot> searchAdminLots(
             @Param("projectId") Long projectId,
             @Param("status") LotStatus status,
-            @Param("search") String search,
+            @Param("searchPattern") String searchPattern,
             Pageable pageable
     );
 

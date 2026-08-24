@@ -104,6 +104,37 @@ class LotControllerTest {
     }
 
     @Test
+    void shouldRejectDeletingLotWithHistoricalLeads() throws Exception {
+        String token = loginAndGetToken();
+        String projectResponse = createProject(token, "Proyecto Lote Con Lead", "PLCL-01", true)
+                .andReturn().getResponse().getContentAsString();
+        Long projectId = objectMapper.readTree(projectResponse).get("id").asLong();
+        Long lotId = objectMapper.readTree(projectResponse).get("lots").get(0).get("id").asLong();
+
+        mockMvc.perform(post("/api/v1/public/leads")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"fullName":"Cliente Historico","phone":"3001234567","projectId":%d,"lotId":%d}
+                                """.formatted(projectId, lotId)))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(delete("/api/v1/admin/lots/{lotId}", lotId).header("Authorization", "Bearer " + token))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.messages[0]").value("El lote no puede eliminarse porque tiene contactos asociados"));
+
+        mockMvc.perform(get("/api/v1/admin/projects/{projectId}/lots", projectId).header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1));
+
+        mockMvc.perform(get("/api/v1/admin/leads")
+                        .header("Authorization", "Bearer " + token)
+                        .param("search", "Cliente Historico"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.content[0].lotId").value(lotId));
+    }
+
+    @Test
     void shouldSupportTopographyAndMultipleLotsInSameProject() throws Exception {
         String token = loginAndGetToken();
         Long projectId = objectMapper.readTree(createProject(token, "Proyecto Multi Lote", "PML-01", true).andReturn().getResponse().getContentAsString()).get("id").asLong();
