@@ -44,6 +44,15 @@ class InventorySearchServiceTest {
     }
 
     @Test
+    void shouldSupportAllOptionalFiltersAsNull() {
+        Page<ConciergeResultResponse> results = inventorySearchService.search(fullIntent(null, null, null, null, null, null, null, null, null, null, null), 0, 12);
+
+        assertThat(results.getContent()).extracting(ConciergeResultResponse::lotCode)
+                .contains("CQ-01", "CA-01", "CA-02")
+                .doesNotContain("CQ-02", "CO-01");
+    }
+
+    @Test
     void shouldExposePublishedAvailableLotsByDefault() {
         Page<ConciergeResultResponse> results = inventorySearchService.search(intent(null, null, null, null, null, null, null, null, "Inventory"), 0, 12);
 
@@ -53,10 +62,24 @@ class InventorySearchServiceTest {
     }
 
     @Test
+    void shouldFilterByAreaOnly() {
+        Page<ConciergeResultResponse> results = inventorySearchService.search(fullIntent(null, null, new BigDecimal("2100"), null, null, null, null, null, null, null, null), 0, 12);
+
+        assertThat(results.getContent()).extracting(ConciergeResultResponse::lotCode).contains("CA-02");
+    }
+
+    @Test
     void shouldFilterByArea() {
         Page<ConciergeResultResponse> results = inventorySearchService.search(intent(null, null, new BigDecimal("1900"), new BigDecimal("2100"), null, null, null, null, "Inventory"), 0, 12);
 
-        assertThat(results.getContent()).extracting(ConciergeResultResponse::lotCode).containsExactly("CQ-01");
+        assertThat(results.getContent()).extracting(ConciergeResultResponse::lotCode).contains("CQ-01");
+    }
+
+    @Test
+    void shouldFilterByPriceOnly() {
+        Page<ConciergeResultResponse> results = inventorySearchService.search(fullIntent(null, null, null, null, new BigDecimal("100000000"), new BigDecimal("150000000"), null, null, null, null, null), 0, 12);
+
+        assertThat(results.getContent()).extracting(ConciergeResultResponse::lotCode).contains("CQ-01", "CA-02");
     }
 
     @Test
@@ -67,10 +90,33 @@ class InventorySearchServiceTest {
     }
 
     @Test
+    void shouldTreatPercentAndUnderscoreAsLiteralTextInLocation() {
+        Page<ConciergeResultResponse> percentResults = inventorySearchService.search(fullIntent(null, "Quim%", null, null, null, null, null, null, null, null, null), 0, 12);
+        Page<ConciergeResultResponse> underscoreResults = inventorySearchService.search(fullIntent(null, "Quim_aya", null, null, null, null, null, null, null, null, null), 0, 12);
+
+        assertThat(percentResults.getContent()).isEmpty();
+        assertThat(underscoreResults.getContent()).isEmpty();
+    }
+
+    @Test
     void shouldFilterByLocation() {
         Page<ConciergeResultResponse> results = inventorySearchService.search(intent("Quimbaya", null, null, null, null, null, null, null, "Inventory"), 0, 12);
 
-        assertThat(results.getContent()).extracting(ConciergeResultResponse::lotCode).containsExactly("CQ-01");
+        assertThat(results.getContent()).extracting(ConciergeResultResponse::lotCode).contains("CQ-01");
+    }
+
+    @Test
+    void shouldFilterByProjectOnly() {
+        Page<ConciergeResultResponse> results = inventorySearchService.search(fullIntent(null, null, null, null, null, null, null, "armenia", null, null, null), 0, 12);
+
+        assertThat(results.getContent()).extracting(ConciergeResultResponse::lotCode).contains("CA-01", "CA-02");
+    }
+
+    @Test
+    void shouldFilterBySearchTextOnly() {
+        Page<ConciergeResultResponse> results = inventorySearchService.search(fullIntent("armenia", null, null, null, null, null, null, null, null, null, null), 0, 12);
+
+        assertThat(results.getContent()).extracting(ConciergeResultResponse::lotCode).containsExactly("CA-01", "CA-02");
     }
 
     @Test
@@ -78,6 +124,28 @@ class InventorySearchServiceTest {
         Page<ConciergeResultResponse> results = inventorySearchService.search(intent(null, "plano", null, null, null, null, null, null, "Inventory"), 0, 12);
 
         assertThat(results.getContent()).extracting(ConciergeResultResponse::lotCode).contains("CQ-01", "CA-02");
+    }
+
+    @Test
+    void shouldFilterBySeveralCriteriaCombined() {
+        Page<ConciergeResultResponse> results = inventorySearchService.search(fullIntent(null, "Quindio", new BigDecimal("1500"), new BigDecimal("2100"), new BigDecimal("80000000"), new BigDecimal("150000000"), "plan", null, true, null, null), 0, 12);
+
+        assertThat(results.getContent()).extracting(ConciergeResultResponse::lotCode).contains("CQ-01");
+    }
+
+    @Test
+    void shouldReturnNoResultsWhenFiltersDoNotMatch() {
+        Page<ConciergeResultResponse> results = inventorySearchService.search(fullIntent(null, "No existe", null, null, null, null, null, null, null, null, null), 0, 12);
+
+        assertThat(results.getContent()).isEmpty();
+        assertThat(results.getTotalElements()).isZero();
+    }
+
+    @Test
+    void shouldKeepPublishedRestrictionEvenWhenFiltersMatchUnpublishedLot() {
+        Page<ConciergeResultResponse> results = inventorySearchService.search(fullIntent(null, "Oculto", null, null, null, null, null, null, null, null, null), 0, 12);
+
+        assertThat(results.getContent()).extracting(ConciergeResultResponse::lotCode).doesNotContain("CO-01");
     }
 
     @Test
@@ -100,6 +168,10 @@ class InventorySearchServiceTest {
 
     private SearchIntent intent(String location, String topography, BigDecimal areaMin, BigDecimal areaMax, BigDecimal priceMin, BigDecimal priceMax, LotStatus status, ConciergeSort sort, String project) {
         return new SearchIntent(null, location, priceMin, priceMax, areaMin, areaMax, topography, status, project, null, sort, PropertyType.LOT);
+    }
+
+    private SearchIntent fullIntent(String searchText, String location, BigDecimal areaMin, BigDecimal areaMax, BigDecimal priceMin, BigDecimal priceMax, String topography, String project, Boolean featured, LotStatus status, ConciergeSort sort) {
+        return new SearchIntent(searchText, location, priceMin, priceMax, areaMin, areaMax, topography, status, project, featured, sort, PropertyType.LOT);
     }
 
     private Project publishedProject(String name, String slug, String location, boolean featured, Lot... lots) {

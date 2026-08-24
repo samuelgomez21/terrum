@@ -36,12 +36,12 @@ public interface ProjectRepository extends JpaRepository<Project, Long> {
     @Query("""
             select p.id from Project p
             where (:status is null or p.status = :status)
-              and (:search is null
-                or lower(p.name) like lower(concat('%', :search, '%'))
-                or lower(p.location) like lower(concat('%', :search, '%')))
+              and (:searchPattern is null
+                or lower(p.name) like :searchPattern escape '!'
+                or lower(p.location) like :searchPattern escape '!')
             """)
     Page<Long> searchProjectIds(
-            @Param("search") String search,
+            @Param("searchPattern") String searchPattern,
             @Param("status") ProjectStatus status,
             Pageable pageable
     );
@@ -66,11 +66,11 @@ public interface ProjectRepository extends JpaRepository<Project, Long> {
             where p.published = true
               and (:status is null or p.status = :status)
               and (:featured is null or p.featured = :featured)
-              and (:location is null or lower(p.location) like lower(concat('%', :location, '%')))
-              and (:search is null
-                or lower(p.name) like lower(concat('%', :search, '%'))
-                or lower(p.location) like lower(concat('%', :search, '%'))
-                or lower(p.description) like lower(concat('%', :search, '%')))
+              and (:locationPattern is null or lower(p.location) like :locationPattern escape '!')
+              and (:searchPattern is null
+                or lower(p.name) like :searchPattern escape '!'
+                or lower(p.location) like :searchPattern escape '!'
+                or lower(p.description) like :searchPattern escape '!')
             group by p.id, p.slug, p.name, p.location, p.shortDescription, p.description, p.status,
                 p.startingPrice, p.areaRange, p.mainImageUrl, p.featured, p.sortOrder
             """,
@@ -80,15 +80,15 @@ public interface ProjectRepository extends JpaRepository<Project, Long> {
             where p.published = true
               and (:status is null or p.status = :status)
               and (:featured is null or p.featured = :featured)
-              and (:location is null or lower(p.location) like lower(concat('%', :location, '%')))
-              and (:search is null
-                or lower(p.name) like lower(concat('%', :search, '%'))
-                or lower(p.location) like lower(concat('%', :search, '%'))
-                or lower(p.description) like lower(concat('%', :search, '%')))
+              and (:locationPattern is null or lower(p.location) like :locationPattern escape '!')
+              and (:searchPattern is null
+                or lower(p.name) like :searchPattern escape '!'
+                or lower(p.location) like :searchPattern escape '!'
+                or lower(p.description) like :searchPattern escape '!')
             """)
     Page<PublicProjectCardResponse> searchPublicProjects(
-            @Param("search") String search,
-            @Param("location") String location,
+            @Param("searchPattern") String searchPattern,
+            @Param("locationPattern") String locationPattern,
             @Param("status") ProjectStatus status,
             @Param("featured") Boolean featured,
             @Param("availableStatus") LotStatus availableStatus,

@@ -34,14 +34,14 @@ public interface ConciergeLotSearchRepository extends JpaRepository<Lot, Long> {
               and (:areaMax is null or l.areaSquareMeters <= :areaMax)
               and (:priceMin is null or l.price >= :priceMin)
               and (:priceMax is null or l.price <= :priceMax)
-              and (:topography is null or lower(l.topography) like lower(concat('%', :topography, '%')))
-              and (:location is null or lower(p.location) like lower(concat('%', :location, '%')))
-              and (:project is null or lower(p.name) like lower(concat('%', :project, '%')) or lower(p.slug) like lower(concat('%', :project, '%')))
+              and (:topographyPattern is null or lower(l.topography) like :topographyPattern escape '!')
+              and (:locationPattern is null or lower(p.location) like :locationPattern escape '!')
+              and (:projectPattern is null or lower(p.name) like :projectPattern escape '!' or lower(p.slug) like :projectPattern escape '!')
               and (:featured is null or p.featured = :featured)
-              and (:searchText is null
-                   or lower(p.name) like lower(concat('%', :searchText, '%'))
-                   or lower(p.location) like lower(concat('%', :searchText, '%'))
-                   or lower(l.code) like lower(concat('%', :searchText, '%')))
+              and (:searchTextPattern is null
+                   or lower(p.name) like :searchTextPattern escape '!'
+                   or lower(p.location) like :searchTextPattern escape '!'
+                   or lower(l.code) like :searchTextPattern escape '!')
             order by
               case when :sortKey = 'PRICE_ASC' then l.price end asc,
               case when :sortKey = 'PRICE_DESC' then l.price end desc,
@@ -64,14 +64,14 @@ public interface ConciergeLotSearchRepository extends JpaRepository<Lot, Long> {
               and (:areaMax is null or l.areaSquareMeters <= :areaMax)
               and (:priceMin is null or l.price >= :priceMin)
               and (:priceMax is null or l.price <= :priceMax)
-              and (:topography is null or lower(l.topography) like lower(concat('%', :topography, '%')))
-              and (:location is null or lower(p.location) like lower(concat('%', :location, '%')))
-              and (:project is null or lower(p.name) like lower(concat('%', :project, '%')) or lower(p.slug) like lower(concat('%', :project, '%')))
+              and (:topographyPattern is null or lower(l.topography) like :topographyPattern escape '!')
+              and (:locationPattern is null or lower(p.location) like :locationPattern escape '!')
+              and (:projectPattern is null or lower(p.name) like :projectPattern escape '!' or lower(p.slug) like :projectPattern escape '!')
               and (:featured is null or p.featured = :featured)
-              and (:searchText is null
-                   or lower(p.name) like lower(concat('%', :searchText, '%'))
-                   or lower(p.location) like lower(concat('%', :searchText, '%'))
-                   or lower(l.code) like lower(concat('%', :searchText, '%')))
+              and (:searchTextPattern is null
+                   or lower(p.name) like :searchTextPattern escape '!'
+                   or lower(p.location) like :searchTextPattern escape '!'
+                   or lower(l.code) like :searchTextPattern escape '!')
             """)
     Page<ConciergeLotSearchProjection> searchLots(
             @Param("status") LotStatus status,
@@ -79,11 +79,11 @@ public interface ConciergeLotSearchRepository extends JpaRepository<Lot, Long> {
             @Param("areaMax") BigDecimal areaMax,
             @Param("priceMin") BigDecimal priceMin,
             @Param("priceMax") BigDecimal priceMax,
-            @Param("topography") String topography,
-            @Param("location") String location,
-            @Param("project") String project,
+            @Param("topographyPattern") String topographyPattern,
+            @Param("locationPattern") String locationPattern,
+            @Param("projectPattern") String projectPattern,
             @Param("featured") Boolean featured,
-            @Param("searchText") String searchText,
+            @Param("searchTextPattern") String searchTextPattern,
             @Param("sortKey") String sortKey,
             Pageable pageable
     );
