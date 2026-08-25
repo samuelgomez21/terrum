@@ -34,6 +34,10 @@ export function updateProject(token: string, id: number, payload: UpdateProjectP
   return apiRequest<ProjectSummary>(`/admin/projects/${id}`, { method: 'PUT', body: JSON.stringify(payload) }, { token, onUnauthorized });
 }
 
+export function deleteProject(token: string, id: number, onUnauthorized?: () => void): Promise<void> {
+  return apiRequest<void>(`/admin/projects/${id}`, { method: 'DELETE' }, { token, onUnauthorized });
+}
+
 export function getAdminLots(token: string, projectId: number, filters: { search?: string; status?: LotStatus | ''; page?: number; size?: number }, onUnauthorized?: () => void): Promise<PageResponse<AdminLot>> {
   const params = new URLSearchParams();
   if (filters.search) params.set('search', filters.search);

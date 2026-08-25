@@ -2,12 +2,14 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Search } from 'lucide-react';
 import { getPublicProjectLots } from '../api/publicProjectsApi';
-import { buildWhatsappUrl } from '../config/contactLinks';
 import { InterestForm } from '../components/InterestForm';
+import { CompareButton, FavoriteButton, ShareButton } from '../components/PublicActions';
+import { SocialContactAction } from '../components/SocialContactAction';
+import { rememberLot } from '../utils/publicPreferences';
 import { FeedbackState } from '../../shared/components/FeedbackState';
 import type { LotStatus, PublicProjectLots } from '../../shared/types/domain';
 import { formatCurrency, getLotStatusLabel } from '../../shared/utils/formatters';
-import { WhatsAppBrandIcon } from '../../shared/components/SocialIcons';
+import { setPageMetadata } from '../../shared/utils/seo';
 
 const initialFilters = { search: '', status: '' as LotStatus | '', areaMin: '', areaMax: '', priceMin: '', priceMax: '' };
 
@@ -25,6 +27,7 @@ export function ProjectLotsPage() {
     getPublicProjectLots(slug, { ...filters, page, size: 9 })
       .then((response) => {
         setData(response);
+        setPageMetadata(`Lotes | Terrum`, `Lotes del proyecto ${response.projectName} con disponibilidad real.`);
         setError(false);
       })
       .catch(() => setError(true))
@@ -63,22 +66,30 @@ export function ProjectLotsPage() {
           <div className="lot-card-grid">
             {data.lots.content.map((lot) => (
               <article className="lot-card" key={lot.id}>
-                <span className={`status-pill ${lot.status.toLowerCase()}`}>{getLotStatusLabel(lot.status)}</span>
-                <h2>Lote {lot.code}</h2>
-                <dl className="lot-card-facts">
+                <div className="lot-card-header">
+                  <span className={`status-pill ${lot.status.toLowerCase()}`}>{getLotStatusLabel(lot.status)}</span>
+                  <h2>Lote {lot.code}</h2>
+                </div>
+                <dl className="lot-card-facts lot-primary-facts">
                   <div><dt>Código</dt><dd>{lot.code}</dd></div>
                   <div><dt>Área</dt><dd>{Number(lot.areaSquareMeters).toLocaleString('es-CO')} m²</dd></div>
-                  <div><dt>Topografía</dt><dd>{lot.topography || 'Por confirmar'}</dd></div>
                   <div><dt>Precio</dt><dd>{formatCurrency(lot.price)}</dd></div>
+                </dl>
+                <dl className="lot-secondary-facts">
+                  <div><dt>Topografía</dt><dd>{lot.topography || 'Por confirmar'}</dd></div>
+                  <div><dt>Disponibilidad</dt><dd>{getLotStatusLabel(lot.status)}</dd></div>
                 </dl>
                 {lot.commercialNote && <p className="lot-commercial-note">{lot.commercialNote}</p>}
                 <div className="lot-actions">
-                  <button className="primary-action" type="button" onClick={() => setSelectedLotId(lot.id)}>Me interesa este lote</button>
-                  <a className="secondary-action" href={buildWhatsappUrl(`Hola Terrum, quiero información del proyecto ${data.projectName}, lote ${lot.code}.`)} target="_blank" rel="noreferrer"><WhatsAppBrandIcon size={16} /> WhatsApp</a>
+                  <button className="primary-action" type="button" onClick={() => { setSelectedLotId(lot.id); rememberLot(data.projectSlug, lot); }}>Me interesa este lote</button>
+                  <FavoriteButton item={{ kind: 'lot', projectSlug: data.projectSlug, lotId: lot.id }} />
+                  <CompareButton item={{ projectSlug: data.projectSlug, lotId: lot.id }} />
+                  <ShareButton title={`Lote ${lot.code} | ${data.projectName}`} text={`Lote ${lot.code} en ${data.projectName}`} />
+                  <SocialContactAction kind="whatsapp" message={`Hola, estoy interesado en el lote ${lot.code} del proyecto ${data.projectName}.`} />
                 </div>
               </article>
             ))}
-            {data.lots.content.length === 0 && <p className="empty-state">No hay lotes con esos filtros.</p>}
+            {data.lots.content.length === 0 && <FeedbackState title="No hay lotes con esos filtros" description="Ajusta área, precio o disponibilidad para consultar nuevamente el inventario real." />}
           </div>
           <div className="pagination-row public-pagination">
             <button type="button" disabled={data.lots.page === 0} onClick={() => setPage(data.lots.page - 1)}>Anterior</button>
@@ -92,7 +103,7 @@ export function ProjectLotsPage() {
       </div>
       <nav className="mobile-sticky-cta" aria-label="Acciones rápidas de lotes">
         <a href="#lotes-contacto">Me interesa</a>
-        <a href={buildWhatsappUrl(selectedLot ? `Hola Terrum, quiero información del proyecto ${data.projectName}, lote ${selectedLot.code}.` : `Hola Terrum, quiero información de lotes en ${data.projectName}.`)} target="_blank" rel="noreferrer"><WhatsAppBrandIcon size={17} /> WhatsApp</a>
+        <SocialContactAction kind="whatsapp" message={selectedLot ? `Hola, estoy interesado en el lote ${selectedLot.code} del proyecto ${data.projectName}.` : `Hola, estoy interesado en los lotes del proyecto ${data.projectName}.`} className="mobile-sticky-link">WhatsApp</SocialContactAction>
       </nav>
     </section>
   );

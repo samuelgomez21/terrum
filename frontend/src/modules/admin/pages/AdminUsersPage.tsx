@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Search, UserPlus } from 'lucide-react';
-import { createUser, getUsers } from '../api/adminUsersApi';
+import { createUser, getUsers, resendInvitation, updateUser } from '../api/adminUsersApi';
 import { useAuth } from '../../shared/auth/authContext';
 import type { PageResponse, UserRole, UserSummary } from '../../shared/types/domain';
 import { getRoleLabel } from '../../shared/utils/formatters';
@@ -8,9 +8,8 @@ import { getRoleLabel } from '../../shared/utils/formatters';
 const userInitialForm = {
   fullName: '',
   email: '',
-  password: '',
   role: 'VENDEDOR' as UserRole,
-  enabled: true,
+  enabled: false,
 };
 
 type UserFormState = typeof userInitialForm;
@@ -60,15 +59,15 @@ export function AdminUsersPage() {
   async function handleCreateUser(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setIsLoading(true);
-    showMessage('info', 'Creando usuario...');
+    showMessage('info', 'Creando invitación...');
 
     try {
       await createUser(token, userForm, clearSession);
       setUserForm(userInitialForm);
       await loadUsers(0);
-      showMessage('success', 'Usuario creado correctamente.');
+      showMessage('success', 'Usuario invitado. El correo fue enviado.');
     } catch {
-      showMessage('error', 'No fue posible crear el usuario. Revisa si el correo ya existe.');
+      showMessage('error', 'No fue posible invitar el usuario. Revisa permisos o correo duplicado.');
     } finally {
       setIsLoading(false);
     }
@@ -83,10 +82,30 @@ export function AdminUsersPage() {
     setUserForm((current) => ({ ...current, [field]: value }));
   }
 
+  async function toggleUser(user: UserSummary) {
+    try {
+      await updateUser(token, user.id, { enabled: !user.enabled }, clearSession);
+      await loadUsers();
+      showMessage('success', user.enabled ? 'Usuario desactivado.' : 'Usuario activado.');
+    } catch {
+      showMessage('error', 'No fue posible actualizar el usuario.');
+    }
+  }
+
+  async function handleResendInvitation(user: UserSummary) {
+    try {
+      await resendInvitation(token, user.id, clearSession);
+      await loadUsers();
+      showMessage('success', 'Invitación reenviada.');
+    } catch {
+      showMessage('error', 'No fue posible reenviar la invitación.');
+    }
+  }
+
   return (
     <>
       <section className="admin-header">
-        <div><span className="eyebrow">Usuarios</span><h1>Usuarios, roles y accesos</h1><p>Gestiona equipo interno y compradores registrados desde la plataforma.</p></div>
+        <div><span className="eyebrow">Usuarios</span><h1>Usuarios, roles y accesos</h1><p>Invita y administra usuarios internos. No hay registro público de compradores.</p></div>
       </section>
       {message && <p className={`admin-message ${messageType}`}>{message}</p>}
       <section className="admin-grid">
@@ -105,7 +124,10 @@ export function AdminUsersPage() {
               <article className="user-row" key={user.id}>
                 <div><strong>{user.fullName}</strong><span>{user.email}</span></div>
                 <span>{getRoleLabel(user.role)}</span>
+                <span>{user.invitationStatus ?? (user.enabled ? 'ACTIVE' : 'NONE')}</span>
                 <span className={user.enabled ? 'status-ok' : 'status-off'}>{user.enabled ? 'Activo' : 'Inactivo'}</span>
+                {currentUserRole === 'SUPER_ADMIN' && <button type="button" onClick={() => toggleUser(user)}>{user.enabled ? 'Desactivar' : 'Activar'}</button>}
+                {currentUserRole === 'SUPER_ADMIN' && user.invitationStatus !== 'ACCEPTED' && <button type="button" onClick={() => handleResendInvitation(user)}>Reenviar</button>}
               </article>
             ))}
             {(usersPage?.content ?? []).length === 0 && <p className="empty-state">No hay usuarios que coincidan con los filtros.</p>}
@@ -118,13 +140,12 @@ export function AdminUsersPage() {
         </div>
 
         <form className="admin-card project-form" onSubmit={handleCreateUser}>
-          <div className="admin-card-header"><div><span className="eyebrow">Nuevo acceso</span><h2>Crear usuario</h2></div><UserPlus size={24} /></div>
+          <div className="admin-card-header"><div><span className="eyebrow">Nuevo acceso</span><h2>Invitar usuario</h2></div><UserPlus size={24} /></div>
           <label>Nombre completo<input value={userForm.fullName} onChange={(event) => update('fullName', event.target.value)} required /></label>
           <label>Correo<input value={userForm.email} onChange={(event) => update('email', event.target.value)} type="email" required /></label>
-          <label>Contraseña temporal<input value={userForm.password} onChange={(event) => update('password', event.target.value)} type="password" minLength={8} required /></label>
-          <label>Rol<select value={userForm.role} onChange={(event) => update('role', event.target.value as UserRole)}><option value="ADMIN_TERRUM">Admin Terrum</option><option value="VENDEDOR">Vendedor</option><option value="COMPRADOR">Comprador</option>{currentUserRole === 'SUPER_ADMIN' && <option value="SUPER_ADMIN">Superadmin</option>}</select></label>
-          <label className="checkbox-field"><input checked={userForm.enabled} onChange={(event) => update('enabled', event.target.checked)} type="checkbox" /> Usuario activo</label>
-          <button type="submit" disabled={isLoading}>{isLoading ? 'Creando...' : 'Crear usuario'}</button>
+          <label>Rol<select value={userForm.role} onChange={(event) => update('role', event.target.value as UserRole)}><option value="ADMIN_TERRUM">Admin Terrum</option><option value="VENDEDOR">Vendedor</option>{currentUserRole === 'SUPER_ADMIN' && <option value="SUPER_ADMIN">Superadmin</option>}</select></label>
+          <p className="form-helper">El usuario recibirá un enlace seguro para definir su contraseña y activar la cuenta.</p>
+          <button type="submit" disabled={isLoading || currentUserRole !== 'SUPER_ADMIN'}>{isLoading ? 'Enviando...' : 'Enviar invitación'}</button>
         </form>
       </section>
     </>

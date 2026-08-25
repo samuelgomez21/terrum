@@ -12,6 +12,11 @@ public interface LeadRepository extends JpaRepository<Lead, Long> {
 
     boolean existsByLotId(Long lotId);
 
+    boolean existsByProjectId(Long projectId);
+
+    @Query("select count(l) > 0 from Lead l where l.lot.project.id = :projectId")
+    boolean existsByLotProjectId(@Param("projectId") Long projectId);
+
     @Query(value = """
             select l from Lead l
             left join fetch l.project p

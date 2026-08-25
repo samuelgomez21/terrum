@@ -1,40 +1,49 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { MessageCircle } from 'lucide-react';
-import { buildWhatsappUrl, publicContactLinks } from '../config/contactLinks';
+import { CheckCircle2, MapPinned } from 'lucide-react';
 import { setPageMetadata } from '../../shared/utils/seo';
 import { InterestForm } from '../components/InterestForm';
-import { InstagramBrandIcon } from '../../shared/components/SocialIcons';
+import { SocialContactAction } from '../components/SocialContactAction';
 
 export function ContactPage() {
   useEffect(() => {
-    setPageMetadata('Contacto | Terrum Inversiones', 'Canales de contacto comercial para proyectos campestres de Terrum Inversiones.');
+    setPageMetadata('Contacto | Terrum', 'Canales de contacto comercial para proyectos campestres de Terrum.');
   }, []);
 
   return (
-    <section className="simple-page contact-page">
-      <div className="page-heading">
-        <span className="eyebrow">Contacto</span>
-        <h1>Hablemos del proyecto que tienes en mente.</h1>
+    <section className="simple-page contact-page editorial-contact-page">
+      <div className="contact-editorial-column">
+        <div className="page-heading contact-editorial-copy">
+        <span className="eyebrow">Contacto Terrum</span>
+        <h1>Hablemos de lo que estás buscando.</h1>
         <p>
-          Déjanos tus datos y el equipo comercial de Terrum podrá contactarte sin necesidad de crear una cuenta.
+          Cuéntanos qué tipo de lote, zona o presupuesto tienes en mente. Terrum te contactará con información comercial real.
         </p>
-      </div>
-      <div className="info-panel">
-        <span className="eyebrow">Canales directos</span>
-        <h2>Información comercial clara, sin pasos innecesarios.</h2>
-        <p>Escríbenos para revisar disponibilidad, resolver dudas de ubicación, precio desde o coordinar una visita según el proyecto que te interese.</p>
-        <div className="contact-actions">
-          <a className="primary-action" href={buildWhatsappUrl('Hola Terrum, quiero información comercial sobre proyectos campestres.')} target="_blank" rel="noreferrer">
-            <MessageCircle size={18} aria-hidden="true" /> WhatsApp
-          </a>
-          <a className="secondary-action" href={publicContactLinks.instagramUrl} target="_blank" rel="noreferrer">
-            <InstagramBrandIcon size={18} /> Instagram
-          </a>
-          <Link className="secondary-action" to="/proyectos">Ver proyectos disponibles</Link>
+        <ul className="contact-value-list" aria-label="Cómo acompaña Terrum">
+          <li><CheckCircle2 size={17} aria-hidden="true" /> Atención directa.</li>
+          <li><CheckCircle2 size={17} aria-hidden="true" /> Inventario y disponibilidad real.</li>
+          <li><CheckCircle2 size={17} aria-hidden="true" /> Acompañamiento para comparar opciones.</li>
+        </ul>
+        <Link className="text-link contact-catalog-link" to="/proyectos">Mirar catálogo antes de escribir</Link>
+        </div>
+
+        <div className="contact-channels-block">
+          <span>Canales</span>
+          <div className="contact-actions">
+            <SocialContactAction kind="whatsapp" message="Hola Terrum, quiero información comercial sobre proyectos campestres." className="secondary-action contact-social-action">WhatsApp</SocialContactAction>
+            <SocialContactAction kind="instagram" className="secondary-action contact-social-action">Instagram</SocialContactAction>
+          </div>
+        </div>
+
+        <div className="contact-territory-card" aria-hidden="true">
+          <MapPinned size={24} />
+          <strong>Quindío / territorio campestre</strong>
+          <span>Información real y conversación clara.</span>
         </div>
       </div>
-      <InterestForm defaultMessage="Quiero información comercial sobre proyectos campestres Terrum." />
+      <div className="contact-form-column">
+        <InterestForm defaultMessage="Quiero información comercial sobre proyectos campestres Terrum." />
+      </div>
     </section>
   );
 }

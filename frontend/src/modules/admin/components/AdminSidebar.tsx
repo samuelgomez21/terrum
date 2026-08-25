@@ -1,5 +1,5 @@
-import { NavLink } from 'react-router-dom';
-import { Building2, LayoutDashboard, MapPinned, Users, Contact } from 'lucide-react';
+import { Link, NavLink } from 'react-router-dom';
+import { ArrowUpRight, Building2, LayoutDashboard, MapPinned, Users, Contact, ShieldCheck } from 'lucide-react';
 import { TerrumBrand } from '../../shared/components/TerrumBrand';
 
 const adminNavItems = [
@@ -7,6 +7,7 @@ const adminNavItems = [
   { to: '/admin/proyectos', label: 'Proyectos', icon: MapPinned },
   { to: '/admin/leads', label: 'Leads', icon: Contact },
   { to: '/admin/usuarios', label: 'Usuarios', icon: Users },
+  { to: '/admin/mi-cuenta', label: 'Mi cuenta', icon: ShieldCheck },
 ];
 
 export function AdminSidebar() {
@@ -26,6 +27,9 @@ export function AdminSidebar() {
           );
         })}
       </nav>
+      <Link className="admin-public-site-link" to="/">
+        <ArrowUpRight size={17} /> Ver sitio público
+      </Link>
       <div className="sidebar-note">
         <Building2 size={18} />
         <span>Gestión interna de proyectos y usuarios.</span>

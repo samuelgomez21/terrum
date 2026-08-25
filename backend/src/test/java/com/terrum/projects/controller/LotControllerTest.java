@@ -9,6 +9,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.terrum.projects.entity.Lot;
+import com.terrum.projects.entity.LotStatus;
+import com.terrum.projects.entity.Project;
+import com.terrum.projects.entity.ProjectStatus;
+import com.terrum.projects.repository.ProjectRepository;
+import java.math.BigDecimal;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -22,17 +29,49 @@ import org.springframework.test.web.servlet.MockMvc;
 @ActiveProfiles("test")
 class LotControllerTest {
 
+    private static final String PUBLIC_LOTS_FIXTURE_SLUG = "fixture-lotes-publicos-terrum";
+
     @Autowired MockMvc mockMvc;
     @Autowired ObjectMapper objectMapper;
+    @Autowired ProjectRepository projectRepository;
+
+    @BeforeEach
+    void ensurePublicLotsFixture() {
+        if (projectRepository.findBySlugAndPublishedTrue(PUBLIC_LOTS_FIXTURE_SLUG).isPresent()) {
+            return;
+        }
+
+        Project project = new Project();
+        project.setName("Fixture Lotes Públicos Terrum");
+        project.setSlug(PUBLIC_LOTS_FIXTURE_SLUG);
+        project.setLocation("Quimbaya, Quindio");
+        project.setDescription("Fixture de prueba para validar lotes públicos sin inventario demo histórico.");
+        project.setStatus(ProjectStatus.ACTIVE);
+        project.setStartingPrice(new BigDecimal("95000000.00"));
+        project.setAreaRange("1000 m2 - 1600 m2");
+        project.setPublished(true);
+        project.addLot(testLot("FL-01"));
+        project.addLot(testLot("FL-02"));
+        projectRepository.saveAndFlush(project);
+    }
 
     @Test
     void shouldListPublicLotsWithPaginationAndAvailableFilter() throws Exception {
-        mockMvc.perform(get("/api/v1/public/projects/project-1/lots").param("status", "AVAILABLE").param("page", "0").param("size", "1"))
+        mockMvc.perform(get("/api/v1/public/projects/{slug}/lots", PUBLIC_LOTS_FIXTURE_SLUG).param("status", "AVAILABLE").param("page", "0").param("size", "1"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.projectName").value("Reserva Terrum Quimbaya"))
+                .andExpect(jsonPath("$.projectName").value("Fixture Lotes Públicos Terrum"))
                 .andExpect(jsonPath("$.lots.size").value(1))
                 .andExpect(jsonPath("$.lots.totalElements").value(2))
                 .andExpect(jsonPath("$.lots.content[0].status").value("AVAILABLE"));
+    }
+
+    private Lot testLot(String code) {
+        Lot lot = new Lot();
+        lot.setCode(code);
+        lot.setAreaSquareMeters(new BigDecimal("1200.00"));
+        lot.setPrice(new BigDecimal("95000000.00"));
+        lot.setStatus(LotStatus.AVAILABLE);
+        return lot;
     }
 
     @Test

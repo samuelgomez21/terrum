@@ -167,11 +167,11 @@ class InventorySearchServiceTest {
     }
 
     private SearchIntent intent(String location, String topography, BigDecimal areaMin, BigDecimal areaMax, BigDecimal priceMin, BigDecimal priceMax, LotStatus status, ConciergeSort sort, String project) {
-        return new SearchIntent(null, location, priceMin, priceMax, areaMin, areaMax, topography, status, project, null, sort, PropertyType.LOT);
+        return new SearchIntent(null, location, priceMin, priceMax, areaMin, areaMax, topography, null, null, status, project, null, sort, PropertyType.LOT);
     }
 
     private SearchIntent fullIntent(String searchText, String location, BigDecimal areaMin, BigDecimal areaMax, BigDecimal priceMin, BigDecimal priceMax, String topography, String project, Boolean featured, LotStatus status, ConciergeSort sort) {
-        return new SearchIntent(searchText, location, priceMin, priceMax, areaMin, areaMax, topography, status, project, featured, sort, PropertyType.LOT);
+        return new SearchIntent(searchText, location, priceMin, priceMax, areaMin, areaMax, topography, null, null, status, project, featured, sort, PropertyType.LOT);
     }
 
     private Project publishedProject(String name, String slug, String location, boolean featured, Lot... lots) {

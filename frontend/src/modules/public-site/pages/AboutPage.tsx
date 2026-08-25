@@ -3,7 +3,7 @@ import { setPageMetadata } from '../../shared/utils/seo';
 
 export function AboutPage() {
   useEffect(() => {
-    setPageMetadata('Nosotros | Terrum Inversiones', 'Conoce el enfoque comercial e inmobiliario de Terrum Inversiones.');
+    setPageMetadata('Nosotros | Terrum', 'Conoce el enfoque comercial e inmobiliario de Terrum.');
   }, []);
 
   return (

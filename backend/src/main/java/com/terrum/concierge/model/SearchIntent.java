@@ -39,6 +39,8 @@ public record SearchIntent(
 
         @Size(max = 40, message = "La topografia no puede superar 40 caracteres")
         String topography,
+        Boolean budgetFlexible,
+        Boolean topographyFlexible,
         LotStatus status,
         @Size(max = 120, message = "El proyecto no puede superar 120 caracteres")
         String project,
@@ -57,6 +59,6 @@ public record SearchIntent(
     }
 
     public static SearchIntent empty() {
-        return new SearchIntent(null, null, null, null, null, null, null, null, null, null, null, null);
+        return new SearchIntent(null, null, null, null, null, null, null, null, null, null, null, null, null, null);
     }
 }

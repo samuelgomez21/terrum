@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.MediaType;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -69,10 +70,15 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> {
                     var registry = auth
                             .requestMatchers(
-                                    "/api/v1/health",
-                                    "/api/v1/auth/login",
-                                    "/api/v1/public/**",
-                                    "/actuator/health"
+                                     "/api/v1/health",
+                                     "/api/v1/auth/login",
+                                     "/api/v1/auth/2fa/verify",
+                                     "/api/v1/auth/2fa/resend",
+                                     "/api/v1/auth/forgot-password",
+                                     "/api/v1/auth/reset-password",
+                                     "/api/v1/auth/invitations/accept",
+                                     "/api/v1/public/**",
+                                     "/actuator/health"
                             ).permitAll();
 
                     if (swaggerEnabled) {
@@ -83,7 +89,8 @@ public class SecurityConfig {
                         ).permitAll();
                     }
 
-                    registry.requestMatchers("/api/v1/admin/**").hasAnyRole("SUPER_ADMIN", "ADMIN_TERRUM")
+                    registry.requestMatchers(HttpMethod.DELETE, "/api/v1/admin/projects/*").hasRole("SUPER_ADMIN")
+                            .requestMatchers("/api/v1/admin/**").hasAnyRole("SUPER_ADMIN", "ADMIN_TERRUM")
                             .anyRequest().authenticated();
                 })
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)

@@ -171,6 +171,6 @@ class PostgresQueryRegressionIT extends AbstractPostgresIntegrationTest {
                                     BigDecimal priceMin, BigDecimal priceMax, String topography, String project,
                                     Boolean featured) {
         return new SearchIntent(searchText, location, priceMin, priceMax, areaMin, areaMax, topography,
-                LotStatus.AVAILABLE, project, featured, null, null);
+                null, null, LotStatus.AVAILABLE, project, featured, null, null);
     }
 }

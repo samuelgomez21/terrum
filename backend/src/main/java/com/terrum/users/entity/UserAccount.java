@@ -40,6 +40,12 @@ public class UserAccount {
     @Column(nullable = false)
     private OffsetDateTime updatedAt;
 
+    @Column(nullable = false)
+    private OffsetDateTime credentialsChangedAt;
+
+    @Column(nullable = false)
+    private int tokenVersion;
+
     public Long getId() {
         return id;
     }
@@ -92,9 +98,33 @@ public class UserAccount {
         return updatedAt;
     }
 
+    public OffsetDateTime getCredentialsChangedAt() {
+        return credentialsChangedAt;
+    }
+
+    public void setCredentialsChangedAt(OffsetDateTime credentialsChangedAt) {
+        this.credentialsChangedAt = credentialsChangedAt;
+    }
+
+    public int getTokenVersion() {
+        return tokenVersion;
+    }
+
+    public void setTokenVersion(int tokenVersion) {
+        this.tokenVersion = tokenVersion;
+    }
+
+    public void bumpTokenVersion(OffsetDateTime now) {
+        this.tokenVersion++;
+        this.credentialsChangedAt = now;
+        this.updatedAt = now;
+    }
+
     public void markCreated(OffsetDateTime now) {
         this.createdAt = now;
         this.updatedAt = now;
+        this.credentialsChangedAt = now;
+        this.tokenVersion = 0;
     }
 
     public void markUpdated(OffsetDateTime now) {

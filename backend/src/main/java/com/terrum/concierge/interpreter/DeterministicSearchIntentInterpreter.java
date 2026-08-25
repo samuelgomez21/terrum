@@ -15,8 +15,11 @@ import org.springframework.stereotype.Component;
 @Component
 public class DeterministicSearchIntentInterpreter implements SearchIntentInterpreter {
 
+    public static final String ANY_TOPOGRAPHY = "__ANY_TOPOGRAPHY__";
+
     private static final Pattern PRICE_BETWEEN = Pattern.compile("\\bentre\\s+([\\d.,]+)\\s+(?:y|a)\\s+([\\d.,]+)\\s+millones?\\b");
     private static final Pattern PRICE_MAX = Pattern.compile("\\b(?:hasta|maximo|menos\\s+de|por\\s+debajo\\s+de)\\s+([\\d.,]+)\\s+millones?\\b");
+    private static final Pattern PRICE_MAX_AFTER = Pattern.compile("\\b([\\d.,]+)\\s+millones?\\s+(?:maximo|como\\s+maximo|tope)\\b");
     private static final Pattern PRICE_MIN = Pattern.compile("\\b(?:desde|mas\\s+de|minimo)\\s+([\\d.,]+)\\s+millones?\\b");
     private static final Pattern AREA_BETWEEN = Pattern.compile("\\bentre\\s+([\\d.,]+)\\s+(?:y|a)\\s+([\\d.,]+)\\s*(?:metros?|m2|m²)\\b");
     private static final Pattern AREA_MIN = Pattern.compile("\\b(?:mas\\s+de|minimo|desde)\\s+([\\d.,]+)\\s*(?:metros?|m2|m²)\\b");
@@ -26,7 +29,7 @@ public class DeterministicSearchIntentInterpreter implements SearchIntentInterpr
     @Override
     public SearchIntent interpret(String message) {
         String original = message == null ? "" : message.trim();
-        String normalized = normalize(original);
+        String normalized = normalize(replaceBasicNumberWords(original));
 
         BigDecimal priceMin = null;
         BigDecimal priceMax = null;
@@ -38,6 +41,11 @@ public class DeterministicSearchIntentInterpreter implements SearchIntentInterpr
             Matcher max = PRICE_MAX.matcher(normalized);
             if (max.find()) {
                 priceMax = toMillions(max.group(1));
+            } else {
+                Matcher maxAfter = PRICE_MAX_AFTER.matcher(normalized);
+                if (maxAfter.find()) {
+                    priceMax = toMillions(maxAfter.group(1));
+                }
             }
             Matcher min = PRICE_MIN.matcher(normalized);
             if (min.find()) {
@@ -67,10 +75,12 @@ public class DeterministicSearchIntentInterpreter implements SearchIntentInterpr
         }
 
         String topography = extractTopography(normalized);
+        Boolean budgetFlexible = extractBudgetFlexible(normalized);
         ConciergeSort sort = extractSort(normalized);
         String location = extractLocation(normalized);
         PropertyType propertyType = extractPropertyType(normalized);
         LotStatus status = extractStatus(normalized);
+        String project = extractProject(original, normalized);
 
         return new SearchIntent(
                 original.isBlank() ? null : original,
@@ -80,8 +90,10 @@ public class DeterministicSearchIntentInterpreter implements SearchIntentInterpr
                 areaMin,
                 areaMax,
                 topography,
+                budgetFlexible,
+                ANY_TOPOGRAPHY.equals(topography) ? Boolean.TRUE : null,
                 status,
-                null,
+                project,
                 null,
                 sort,
                 propertyType
@@ -89,17 +101,27 @@ public class DeterministicSearchIntentInterpreter implements SearchIntentInterpr
     }
 
     private String extractTopography(String value) {
+        if (value.matches(".*\\b(sin importar topografia|sin preferencia de topografia|topografia indiferente|me es indiferente|indiferente)\\b.*")) {
+            return ANY_TOPOGRAPHY;
+        }
         if (value.matches(".*\\b(plan[oa]s?|plano|plana)\\b.*")) {
             return "plano";
         }
         if (value.matches(".*\\b(ondulad[oa]s?|ondulado|ondulada)\\b.*")) {
             return "ondulado";
         }
-        if (value.matches(".*\\b(inclinad[oa]s?|inclinado|inclinada)\\b.*")) {
+        if (value.matches(".*\\b(inclinad[oa]s?|inclinado|inclinada|pendiente)\\b.*") && !value.contains("no sea tan inclinado")) {
             return "inclinado";
         }
         if (value.matches(".*\\b(mixt[oa]s?|mixto|mixta)\\b.*")) {
             return "mixto";
+        }
+        return null;
+    }
+
+    private Boolean extractBudgetFlexible(String value) {
+        if (value.matches(".*\\b(me da igual el presupuesto|me da igual presupuesto|sin importar presupuesto|no importa el presupuesto|presupuesto indiferente)\\b.*")) {
+            return Boolean.TRUE;
         }
         return null;
     }
@@ -121,6 +143,10 @@ public class DeterministicSearchIntentInterpreter implements SearchIntentInterpr
     }
 
     private String extractLocation(String value) {
+        String knownMunicipality = extractKnownMunicipality(value);
+        if (knownMunicipality != null) {
+            return knownMunicipality;
+        }
         Matcher matcher = LOCATION.matcher(value);
         if (!matcher.find()) {
             return null;
@@ -130,6 +156,33 @@ public class DeterministicSearchIntentInterpreter implements SearchIntentInterpr
                 .replaceAll("[^a-z0-9áéíóúñü\\s,.-]", "")
                 .trim();
         return candidate.isBlank() ? null : candidate.substring(0, Math.min(candidate.length(), 80));
+    }
+
+    private String extractKnownMunicipality(String value) {
+        String[] municipalities = {"quimbaya", "montenegro", "armenia", "filandia", "circasia", "salento", "calarca", "tebaida", "la tebaida", "pijao", "cordoba", "genova", "buenavista"};
+        for (String municipality : municipalities) {
+            if (value.matches(".*\\b" + Pattern.quote(municipality) + "\\b.*")) {
+                return municipality;
+            }
+        }
+        if (value.matches(".*\\bquindio\\b.*")) {
+            return "quindio";
+        }
+        return null;
+    }
+
+    private String extractProject(String original, String normalized) {
+        Matcher matcher = Pattern.compile("\\bproyecto\\s+([a-z0-9áéíóúñü\\s,.-]{2,80})").matcher(normalized);
+        if (!matcher.find()) {
+            return null;
+        }
+        String candidate = matcher.group(1)
+                .replaceAll("\\b(?:en|por|hasta|maximo|menos de|desde|entre|con|solo|lote|lotes|metros?|m2|m²).*$", "")
+                .trim();
+        if (candidate.isBlank()) {
+            return null;
+        }
+        return original.substring(Math.max(0, original.toLowerCase(Locale.ROOT).indexOf("proyecto") + 8)).trim();
     }
 
     private PropertyType extractPropertyType(String value) {
@@ -178,5 +231,22 @@ public class DeterministicSearchIntentInterpreter implements SearchIntentInterpr
                 .replace('²', '2');
         return Normalizer.normalize(lower, Normalizer.Form.NFD)
                 .replaceAll("\\p{M}", "");
+    }
+
+    private String replaceBasicNumberWords(String value) {
+        return value
+                .replaceAll("(?i)\\bdos\\s+mil\\b", "2000")
+                .replaceAll("(?i)\\btres\\s+mil\\b", "3000")
+                .replaceAll("(?i)\\bmil\\b", "1000")
+                .replaceAll("(?i)\\bquinientos\\b", "500")
+                .replaceAll("(?i)\\bseiscientos\\b", "600")
+                .replaceAll("(?i)\\bsetecientos\\b", "700")
+                .replaceAll("(?i)\\bochocientos\\b", "800")
+                .replaceAll("(?i)\\bnovecientos\\b", "900")
+                .replaceAll("(?i)\\bcien\\b", "100")
+                .replaceAll("(?i)\\bciento\\s+cincuenta\\b", "150")
+                .replaceAll("(?i)\\bciento\\s+sesenta\\b", "160")
+                .replaceAll("(?i)\\bciento\\s+ochenta\\b", "180")
+                .replaceAll("(?i)\\bdoscientos\\b", "200");
     }
 }

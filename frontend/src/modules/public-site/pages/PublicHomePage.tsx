@@ -1,14 +1,13 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight, CheckCircle2, ShieldCheck, Sprout, MapPinned } from 'lucide-react';
+import { ArrowRight, CheckCircle2, MapPin, ShieldCheck, Sprout, MapPinned } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { getPublicProjects } from '../api/publicProjectsApi';
-import { FeaturedProjectsCarousel } from '../components/FeaturedProjectsCarousel';
 import { PublicProjectCard } from '../components/PublicProjectCard';
-import { buildWhatsappUrl, publicContactLinks } from '../config/contactLinks';
+import { TerrumConcierge } from '../components/TerrumConcierge';
 import { FeedbackState } from '../../shared/components/FeedbackState';
 import type { PublicProjectCard as PublicProjectCardData } from '../../shared/types/domain';
 import { setPageMetadata } from '../../shared/utils/seo';
-import { InstagramBrandIcon, WhatsAppBrandIcon } from '../../shared/components/SocialIcons';
+import { SocialContactAction } from '../components/SocialContactAction';
 
 const reasons = [
   { icon: MapPinned, title: 'Ubicación con intención', text: 'Proyectos campestres pensados para quienes buscan paisaje, acceso y una inversión con proyección.' },
@@ -18,8 +17,14 @@ const reasons = [
 
 const investmentSignals = [
   'Proyectos publicados con información verificable en el catálogo.',
-  'Contacto directo por WhatsApp para resolver dudas sin formularios largos.',
+  'Contacto directo por WhatsApp cuando el canal esté configurado.',
   'Una experiencia visual sobria para comparar oportunidades sin confusión.',
+];
+
+const searchStages = [
+  { title: 'Cuéntanos', text: 'Escribe como hablarías con un asesor: zona, área, presupuesto o preferencia de terreno.' },
+  { title: 'Terrum filtra', text: 'El Concierge interpreta criterios y consulta únicamente inventario publicado.' },
+  { title: 'Tú decides', text: 'Comparas información clara y avanzas solo si una oportunidad tiene sentido.' },
 ];
 
 export function PublicHomePage() {
@@ -29,7 +34,7 @@ export function PublicHomePage() {
 
   useEffect(() => {
     let isMounted = true;
-    setPageMetadata('Terrum Inversiones | Proyectos campestres', 'Explora proyectos campestres de Terrum Inversiones con ubicación, precios desde, áreas y disponibilidad pública.');
+    setPageMetadata('Terrum | Inversiones', 'Explora proyectos y lotes campestres de Terrum con ubicación, precios desde, áreas y disponibilidad pública.');
 
     getPublicProjects({ page: 0, size: 3 })
       .then((data) => {
@@ -52,34 +57,77 @@ export function PublicHomePage() {
 
   return (
     <>
-      <FeaturedProjectsCarousel projects={projects} />
+      <section className="home-territory-hero" aria-labelledby="signature-home-title">
+        <div className="home-hero-copy">
+          <span className="eyebrow">Terrum · Quindío</span>
+          <h1 id="signature-home-title">Tierra campestre elegida con contexto.</h1>
+          <p>Busca lotes y proyectos reales de Terrum con una lectura clara de zona, área, presupuesto y topografía.</p>
+          <ul className="hero-trust-row" aria-label="Información visible en Terrum">
+            <li><CheckCircle2 size={16} aria-hidden="true" /> Inventario real</li>
+            <li><CheckCircle2 size={16} aria-hidden="true" /> Criterios claros</li>
+            <li><CheckCircle2 size={16} aria-hidden="true" /> Acompañamiento comercial</li>
+          </ul>
+          <div className="home-editorial-note">
+            <span>Lectura territorial</span>
+            <p>Zona, acceso, área, presupuesto y topografía se vuelven criterios de búsqueda, no ruido comercial.</p>
+          </div>
+        </div>
 
-      <section className="quick-contact-strip" aria-label="Canales rápidos de Terrum">
-        <p>Explora primero. Pregunta después. Sin registro obligatorio, sin promesas inventadas y con información comercial visible desde el inicio.</p>
-        <div>
-          <a className="secondary-action" href={buildWhatsappUrl('Hola Terrum, quiero conocer proyectos campestres disponibles.')} target="_blank" rel="noreferrer">
-            <WhatsAppBrandIcon size={18} /> WhatsApp
-          </a>
-          <a className="secondary-action" href={publicContactLinks.instagramUrl} target="_blank" rel="noreferrer">
-            <InstagramBrandIcon size={18} /> Instagram
-          </a>
+        <div className="home-territory-visual">
+          {projects[0]?.mainImageUrl || projects[0]?.media?.cover?.url ? (
+            <img src={projects[0].media?.cover?.url || projects[0].mainImageUrl || ''} alt={`Proyecto destacado ${projects[0].name}`} loading="eager" />
+          ) : <div className="territory-visual-fallback" role="img" aria-label="Composición territorial Terrum"><span>Quindío / Eje Cafetero</span><strong>Parcelas, montaña y patrimonio</strong></div>}
+          <div className="territory-map-lines" aria-hidden="true" />
+          <article className="signature-visual-card">
+            <span><MapPin size={15} aria-hidden="true" /> Territorio</span>
+            <strong>{projects[0]?.location || 'Inventario real Terrum'}</strong>
+            <p>{projects[0] ? `${projects[0].availableLots} lote${projects[0].availableLots === 1 ? '' : 's'} disponible${projects[0].availableLots === 1 ? '' : 's'} en proyecto publicado.` : 'Catálogo preparado para inventario real, sin propiedades ficticias.'}</p>
+          </article>
+        </div>
+
+        <div className="home-hero-index" aria-hidden="true">
+          <span>Armenia</span>
+          <span>Quimbaya</span>
+          <span>Montenegro</span>
+          <span>Circasia</span>
+        </div>
+
+        <div id="terrum-concierge" className="home-finder-slot">
+          <TerrumConcierge />
         </div>
       </section>
 
-      <section className="section-block featured-editorial-section" aria-labelledby="featured-projects-title">
-        <div className="section-heading compact-heading">
-          <span className="eyebrow">Proyectos destacados</span>
-          <h2 id="featured-projects-title">Proyectos para mirar como se mira una inversión: con contexto.</h2>
-          <p>Compara ubicación, área, precio desde y disponibilidad antes de hablar con el equipo.</p>
+      <section className="quick-contact-strip" aria-label="Canales rápidos de Terrum">
+        <p>Explora primero. Pregunta después. Sin inventario ficticio.</p>
+        <div>
+          <SocialContactAction kind="whatsapp" message="Hola Terrum, quiero conocer proyectos campestres disponibles." />
+          <SocialContactAction kind="instagram">Instagram</SocialContactAction>
+        </div>
+      </section>
+
+      <section className="opportunity-section" aria-labelledby="featured-projects-title">
+        <div className="opportunity-heading">
+          <div>
+          <span className="eyebrow">Explora oportunidades</span>
+          <h2 id="featured-projects-title">Catálogo real, sin relleno.</h2>
+          </div>
+          <Link className="text-link" to="/proyectos">Ir al catálogo <ArrowRight size={16} /></Link>
         </div>
 
         {isLoading && <FeedbackState title="Cargando proyectos" description="Estamos consultando la disponibilidad actual." />}
         {!isLoading && error && <FeedbackState tone="error" title="No se pudo cargar el catálogo" description={error} />}
         {!isLoading && !error && projects.length === 0 && (
-          <FeedbackState title="Aún no hay proyectos publicados" description="Cuando el equipo agregue proyectos, aparecerán en esta sección." />
+          <div className="editorial-empty-state">
+            <div>
+              <span className="eyebrow">Sin inventario ficticio</span>
+              <h3>Aún no hay proyectos publicados.</h3>
+              <p>Cuando el equipo publique proyectos reales, esta vitrina mostrará fotografía, ubicación, área, precio y disponibilidad.</p>
+            </div>
+            <div className="empty-territory-graphic" aria-hidden="true"><span>Terrum</span></div>
+          </div>
         )}
         {!isLoading && !error && projects.length > 0 && (
-          <div className="public-project-grid">
+          <div className="public-project-grid home-opportunity-grid">
             {projects.map((project) => <PublicProjectCard key={project.id} project={project} />)}
           </div>
         )}
@@ -108,10 +156,26 @@ export function PublicHomePage() {
         </div>
       </section>
 
+      <section className="search-story-section" aria-labelledby="search-story-title">
+        <div className="process-heading">
+          <span className="eyebrow">Búsqueda asistida</span>
+          <h2 id="search-story-title">Menos anuncios sueltos. Más criterio.</h2>
+        </div>
+        <div className="search-stage-list">
+          {searchStages.map((stage, index) => (
+            <article key={stage.title}>
+              <span>{String(index + 1).padStart(2, '0')}</span>
+              <h3>{stage.title}</h3>
+              <p>{stage.text}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+
       <section className="reasons-section" aria-labelledby="reasons-title">
         <div>
           <span className="eyebrow">Por qué Terrum</span>
-          <h2 id="reasons-title">Una decisión inmobiliaria importante no debería sentirse improvisada.</h2>
+          <h2 id="reasons-title">Una decisión inmobiliaria importante necesita paisaje, datos y acompañamiento.</h2>
         </div>
         <div className="reason-list">
           {reasons.map((reason) => {
@@ -129,13 +193,11 @@ export function PublicHomePage() {
 
       <section className="final-cta">
         <span className="eyebrow">Siguiente paso</span>
-        <h2>Si estás pensando invertir, empieza por ver las oportunidades disponibles.</h2>
-        <p>Explora el catálogo, compara lo básico y habla con Terrum cuando quieras validar si un proyecto encaja contigo.</p>
+        <h2>Si estás pensando invertir, empieza por encontrar qué encaja contigo.</h2>
+        <p>Explora el catálogo, compara lo básico y habla con Terrum cuando quieras validar si un proyecto tiene sentido para tu búsqueda.</p>
         <div className="hero-actions centered-actions">
           <Link className="primary-action" to="/proyectos">Explorar proyectos <ArrowRight size={18} aria-hidden="true" /></Link>
-          <a className="secondary-action" href={buildWhatsappUrl('Hola Terrum, quiero asesoría para elegir un lote campestre.')} target="_blank" rel="noreferrer">
-            <WhatsAppBrandIcon size={18} /> Hablar por WhatsApp
-          </a>
+          <SocialContactAction kind="whatsapp" message="Hola Terrum, quiero asesoría para elegir un lote campestre." />
         </div>
       </section>
     </>

@@ -42,6 +42,26 @@ mvn test
 mvn spring-boot:run
 ```
 
+## Pruebas backend
+
+Suite rápida normal, sin Docker:
+
+```bash
+cd backend
+mvn test
+```
+
+Esta suite usa H2 y está pensada para ejecutarse durante el desarrollo diario.
+
+Gate de integración PostgreSQL real, explícito y preparado para CI:
+
+```bash
+cd backend
+mvn verify -Ppostgres-it
+```
+
+Este comando requiere Docker. Levanta automáticamente `postgres:16-alpine` con Testcontainers, aplica Flyway desde V1 hasta V9 y valida el schema con Hibernate `ddl-auto=validate`. En un CI futuro, `mvn test` y `mvn verify -Ppostgres-it` deben ser obligatorios antes de merge o release.
+
 Frontend:
 
 ```bash
@@ -90,11 +110,14 @@ Contenido esperado:
 
 ```dotenv
 DEV_ADMIN_BOOTSTRAP_ENABLED=true
+DEV_ADMIN_RESET_EXISTING_PASSWORD=false
 DEV_ADMIN_EMAIL=admin@terrum.local
 DEV_ADMIN_PASSWORD=<tu-password-local>
+# Opcional: solo si esa cuenta debe quedar como propietaria SUPER_ADMIN en DEV.
+DEV_ADMIN_SUPER_ADMIN_EMAIL=admin@terrum.local
 ```
 
-No uses una contraseña real de producción. El archivo `.env.dev.local` está ignorado por Git. Si la cuenta ya existe, el backend no la duplica ni cambia la contraseña silenciosamente.
+No uses una contraseña real de producción. El archivo `.env.dev.local` está ignorado por Git. Si la cuenta ya existe, el backend no la duplica, no toca su contraseña y no reduce su rol. Para la cuenta marcada explícitamente en `DEV_ADMIN_SUPER_ADMIN_EMAIL`, el bootstrap DEV garantiza el rol `SUPER_ADMIN`. Para recuperar acceso en desarrollo de forma excepcional, activa temporalmente `DEV_ADMIN_RESET_EXISTING_PASSWORD=true`; esto solo funciona con perfil `dev`, actualiza la contraseña local si cambió, habilita la cuenta si estaba deshabilitada e invalida sesiones previas mediante `tokenVersion`. Después de recuperar acceso, vuelve a dejar `DEV_ADMIN_RESET_EXISTING_PASSWORD=false` para que los cambios de contraseña desde `/admin/mi-cuenta` sobrevivan reinicios.
 
 Para detener sin borrar datos ni volúmenes:
 

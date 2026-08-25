@@ -11,6 +11,15 @@ import com.terrum.projects.entity.Lot;
 
 public interface ConciergeLotSearchRepository extends JpaRepository<Lot, Long> {
 
+    @Query("""
+            select count(l)
+            from Lot l
+            join l.project p
+            where p.published = true
+              and l.status = :status
+            """)
+    long countPublishedLots(@Param("status") LotStatus status);
+
     @Query(value = """
             select new com.terrum.concierge.repository.ConciergeLotSearchProjection(
                 p.id,

@@ -7,8 +7,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.terrum.projects.entity.Lot;
+import com.terrum.projects.entity.LotStatus;
 import com.terrum.projects.entity.Project;
+import com.terrum.projects.entity.ProjectStatus;
 import com.terrum.projects.repository.ProjectRepository;
+import java.math.BigDecimal;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -23,6 +28,8 @@ import org.springframework.test.web.servlet.MockMvc;
 @ActiveProfiles("test")
 class PublicProjectControllerTest {
 
+    private static final String PUBLIC_FIXTURE_SLUG = "fixture-publico-terrum";
+
     @Autowired
     private MockMvc mockMvc;
 
@@ -32,15 +39,35 @@ class PublicProjectControllerTest {
     @Autowired
     private ProjectRepository projectRepository;
 
+    @BeforeEach
+    void ensurePublicFixture() {
+        if (projectRepository.findBySlugAndPublishedTrue(PUBLIC_FIXTURE_SLUG).isPresent()) {
+            return;
+        }
+
+        Project project = new Project();
+        project.setName("Fixture Público Terrum");
+        project.setSlug(PUBLIC_FIXTURE_SLUG);
+        project.setLocation("Quimbaya, Quindio");
+        project.setDescription("Fixture de prueba para validar catálogo público sin depender de inventario demo histórico.");
+        project.setStatus(ProjectStatus.ACTIVE);
+        project.setStartingPrice(new BigDecimal("99000000.00"));
+        project.setAreaRange("1000 m2 - 1600 m2");
+        project.setPublished(true);
+        project.addLot(testLot("FX-01"));
+        project.addLot(testLot("FX-02"));
+        projectRepository.saveAndFlush(project);
+    }
+
     @Test
     void shouldExposePublicProjectCatalog() throws Exception {
         mockMvc.perform(get("/api/v1/public/projects")
-                        .param("search", "Mirador del Valle")
+                        .param("search", "Fixture Público Terrum")
                         .param("page", "0")
                         .param("size", "12"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.content[?(@.name == 'Mirador del Valle')]").exists())
-                .andExpect(jsonPath("$.content[?(@.name == 'Mirador del Valle')].availableLots").value(2))
+                .andExpect(jsonPath("$.content[?(@.name == 'Fixture Público Terrum')]").exists())
+                .andExpect(jsonPath("$.content[?(@.name == 'Fixture Público Terrum')].availableLots").value(2))
                 .andExpect(jsonPath("$.page").value(0))
                 .andExpect(jsonPath("$.size").value(12));
     }
@@ -111,9 +138,9 @@ class PublicProjectControllerTest {
 
     @Test
     void shouldExposePublishedProjectDetailBySlug() throws Exception {
-        mockMvc.perform(get("/api/v1/public/projects/project-1"))
+        mockMvc.perform(get("/api/v1/public/projects/{slug}", PUBLIC_FIXTURE_SLUG))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.slug").value("project-1"))
+                .andExpect(jsonPath("$.slug").value(PUBLIC_FIXTURE_SLUG))
                 .andExpect(jsonPath("$.availableLots").value(2));
     }
 
@@ -175,16 +202,25 @@ class PublicProjectControllerTest {
 
     @Test
     void shouldRejectPublicLotsPageAboveOneHundredWithoutClamping() throws Exception {
-        mockMvc.perform(get("/api/v1/public/projects/project-1/lots")
+        mockMvc.perform(get("/api/v1/public/projects/{slug}/lots", PUBLIC_FIXTURE_SLUG)
                         .param("page", "100")
                         .param("size", "12"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.lots.page").value(100));
 
-        mockMvc.perform(get("/api/v1/public/projects/project-1/lots")
+        mockMvc.perform(get("/api/v1/public/projects/{slug}/lots", PUBLIC_FIXTURE_SLUG)
                         .param("page", "101")
                         .param("size", "12"))
                 .andExpect(status().isBadRequest());
+    }
+
+    private Lot testLot(String code) {
+        Lot lot = new Lot();
+        lot.setCode(code);
+        lot.setAreaSquareMeters(new BigDecimal("1200.00"));
+        lot.setPrice(new BigDecimal("99000000.00"));
+        lot.setStatus(LotStatus.AVAILABLE);
+        return lot;
     }
 
     private org.springframework.test.web.servlet.ResultActions createProject(String token, String payload) throws Exception {

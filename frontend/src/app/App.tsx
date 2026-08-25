@@ -7,6 +7,7 @@ import { ProjectDetailPage } from '../modules/public-site/pages/ProjectDetailPag
 import { ProjectLotsPage } from '../modules/public-site/pages/ProjectLotsPage';
 import { ContactPage } from '../modules/public-site/pages/ContactPage';
 import { AboutPage } from '../modules/public-site/pages/AboutPage';
+import { SavedPropertiesPage } from '../modules/public-site/pages/SavedPropertiesPage';
 import { AdminLoginPage } from '../modules/admin/pages/AdminLoginPage';
 import { AdminLayout } from '../modules/admin/layouts/AdminLayout';
 import { AdminDashboardPage } from '../modules/admin/pages/AdminDashboardPage';
@@ -16,6 +17,10 @@ import { AdminProjectDetailPage } from '../modules/admin/pages/AdminProjectDetai
 import { AdminProjectLotsPage } from '../modules/admin/pages/AdminProjectLotsPage';
 import { AdminLeadsPage } from '../modules/admin/pages/AdminLeadsPage';
 import { AdminUsersPage } from '../modules/admin/pages/AdminUsersPage';
+import { ForgotPasswordPage } from '../modules/admin/pages/ForgotPasswordPage';
+import { ResetPasswordPage } from '../modules/admin/pages/ResetPasswordPage';
+import { AcceptInvitationPage } from '../modules/admin/pages/AcceptInvitationPage';
+import { MyAccountPage } from '../modules/admin/pages/MyAccountPage';
 
 export function App() {
   return (
@@ -27,9 +32,13 @@ export function App() {
         <Route path="proyectos/:slug/lotes" element={<ProjectLotsPage />} />
         <Route path="contacto" element={<ContactPage />} />
         <Route path="nosotros" element={<AboutPage />} />
+        <Route path="favoritos" element={<SavedPropertiesPage />} />
       </Route>
 
       <Route path="admin/login" element={<AdminLoginPage />} />
+      <Route path="admin/forgot-password" element={<ForgotPasswordPage />} />
+      <Route path="admin/reset-password" element={<ResetPasswordPage />} />
+      <Route path="admin/invitacion" element={<AcceptInvitationPage />} />
       <Route element={<ProtectedRoute />}>
         <Route path="admin" element={<AdminLayout />}>
           <Route index element={<AdminDashboardPage />} />
@@ -39,6 +48,7 @@ export function App() {
           <Route path="proyectos/:id/lotes" element={<AdminProjectLotsPage />} />
           <Route path="leads" element={<AdminLeadsPage />} />
           <Route path="usuarios" element={<AdminUsersPage />} />
+          <Route path="mi-cuenta" element={<MyAccountPage />} />
         </Route>
       </Route>
 

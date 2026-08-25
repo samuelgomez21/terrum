@@ -22,3 +22,12 @@ export function createUser(token: string, payload: CreateUserPayload, onUnauthor
     body: JSON.stringify(payload),
   }, { token, onUnauthorized });
 }
+
+
+export function updateUser(token: string, id: number, payload: Partial<CreateUserPayload>, onUnauthorized?: () => void): Promise<UserSummary> {
+  return apiRequest<UserSummary>(`/admin/users/${id}`, { method: 'PATCH', body: JSON.stringify(payload) }, { token, onUnauthorized });
+}
+
+export function resendInvitation(token: string, id: number, onUnauthorized?: () => void): Promise<{ message: string }> {
+  return apiRequest(`/admin/users/${id}/resend-invitation`, { method: 'POST' }, { token, onUnauthorized });
+}

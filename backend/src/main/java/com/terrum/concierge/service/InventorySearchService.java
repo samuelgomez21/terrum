@@ -57,6 +57,11 @@ public class InventorySearchService {
         ).map(this::toResult);
     }
 
+    @Transactional(readOnly = true)
+    public boolean hasPublishedAvailableLots() {
+        return repository.countPublishedLots(LotStatus.AVAILABLE) > 0;
+    }
+
     private ConciergeResultResponse toResult(ConciergeLotSearchProjection row) {
         BigDecimal pricePerSquareMeter = null;
         if (row.price() != null && row.areaSquareMeters() != null && row.areaSquareMeters().compareTo(BigDecimal.ZERO) > 0) {

@@ -3,6 +3,17 @@ spring:
     url: ${DATABASE_URL:jdbc:postgresql://localhost:5433/terrum}
     username: ${DATABASE_USERNAME:terrum_user}
     password: ${DATABASE_PASSWORD:change_me}
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:1025}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: ${MAIL_SMTP_AUTH:false}
+          starttls:
+            enable: ${MAIL_SMTP_STARTTLS_ENABLE:false}
 
 terrum:
   security:
@@ -13,8 +24,13 @@ terrum:
   dev-admin:
     bootstrap:
       enabled: ${DEV_ADMIN_BOOTSTRAP_ENABLED:false}
-      email: ${DEV_ADMIN_EMAIL:admin@terrum.local}
-      password: ${DEV_ADMIN_PASSWORD:}
+      reset-existing-password: ${DEV_ADMIN_RESET_EXISTING_PASSWORD:false}
+      email: ${DEV_ADMIN_EMAIL:${TERRUM_DEV_SUPERADMIN_EMAIL:}}
+      password: ${DEV_ADMIN_PASSWORD:${TERRUM_DEV_SUPERADMIN_PASSWORD:}}
+      super-admin-email: ${DEV_ADMIN_SUPER_ADMIN_EMAIL:${TERRUM_DEV_SUPERADMIN_EMAIL:}}
+  mail:
+    from: ${TERRUM_MAIL_FROM:Terrum <no-reply@terrum.local>}
+    frontend-base-url: ${TERRUM_FRONTEND_BASE_URL:http://localhost:8081}
   storage:
     local-root: ${TERRUM_STORAGE_LOCAL_ROOT:./storage/uploads}
     public-base-url: ${TERRUM_STORAGE_PUBLIC_BASE_URL:http://localhost:8080/api/v1/public/media}

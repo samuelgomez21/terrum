@@ -2,6 +2,7 @@ package com.terrum.auth.security;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.terrum.shared.error.ApiErrorResponse;
+import com.terrum.users.repository.UserAccountRepository;
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -25,14 +26,17 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private final JwtService jwtService;
     private final TerrumUserDetailsService userDetailsService;
     private final ObjectMapper objectMapper;
+    private final UserAccountRepository userAccountRepository;
 
     public JwtAuthenticationFilter(
             JwtService jwtService,
             TerrumUserDetailsService userDetailsService,
-            ObjectMapper objectMapper) {
+            ObjectMapper objectMapper,
+            UserAccountRepository userAccountRepository) {
         this.jwtService = jwtService;
         this.userDetailsService = userDetailsService;
         this.objectMapper = objectMapper;
+        this.userAccountRepository = userAccountRepository;
     }
 
     @Override
@@ -72,7 +76,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 return;
             }
 
-            if (jwtService.isTokenValid(token, userDetails)) {
+            int tokenVersion = userAccountRepository.findByEmailIgnoreCase(username)
+                    .map(com.terrum.users.entity.UserAccount::getTokenVersion)
+                    .orElse(-1);
+
+            if (jwtService.isTokenValid(token, userDetails, tokenVersion)) {
                 UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
                         userDetails,
                         null,

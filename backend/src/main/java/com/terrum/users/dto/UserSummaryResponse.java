@@ -9,6 +9,7 @@ public record UserSummaryResponse(
         String email,
         UserRole role,
         boolean enabled,
-        OffsetDateTime createdAt
+        OffsetDateTime createdAt,
+        String invitationStatus
 ) {
 }

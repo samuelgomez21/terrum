@@ -3,11 +3,16 @@ import { useEffect, useState } from 'react';
 import { AdminSidebar } from '../components/AdminSidebar';
 import { AdminTopbar } from '../components/AdminTopbar';
 import { useAuth } from '../../shared/auth/authContext';
+import { setPageMetadata } from '../../shared/utils/seo';
 
 export function AdminLayout() {
   const [darkMode, setDarkMode] = useState(() => localStorage.getItem('terrum_theme') === 'dark');
   const { clearSession } = useAuth();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    setPageMetadata('Terrum | Administración', 'Panel administrativo de Terrum.');
+  }, []);
 
   useEffect(() => {
     localStorage.setItem('terrum_theme', darkMode ? 'dark' : 'light');
