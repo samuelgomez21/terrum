@@ -168,8 +168,9 @@ class PublicProjectControllerTest {
         Long projectId = project.get("id").asLong();
         String slug = project.get("slug").asText();
 
+        byte[] validJpeg = new byte[]{(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
         mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart("/api/v1/admin/projects/{projectId}/media/cover", projectId)
-                        .file(new MockMultipartFile("file", "cover.jpg", "image/jpeg", "public-image".getBytes()))
+                        .file(new MockMultipartFile("file", "cover.jpg", "image/jpeg", validJpeg))
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk());
 

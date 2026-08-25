@@ -37,12 +37,14 @@ public class ProjectMediaService {
     private final ProjectDocumentRepository documentRepository;
     private final StorageService storageService;
     private final LocalStorageProperties properties;
+    private final MediaContentValidator contentValidator;
 
-    public ProjectMediaService(ProjectRepository projectRepository, ProjectDocumentRepository documentRepository, StorageService storageService, LocalStorageProperties properties) {
+    public ProjectMediaService(ProjectRepository projectRepository, ProjectDocumentRepository documentRepository, StorageService storageService, LocalStorageProperties properties, MediaContentValidator contentValidator) {
         this.projectRepository = projectRepository;
         this.documentRepository = documentRepository;
         this.storageService = storageService;
         this.properties = properties;
+        this.contentValidator = contentValidator;
     }
 
     @Transactional(readOnly = true)
@@ -155,6 +157,11 @@ public class ProjectMediaService {
                 ? filename.endsWith(".jpg") || filename.endsWith(".jpeg")
                 : filename.endsWith("." + expectedExtension);
         if (!validExtension) throw new IllegalArgumentException("Extension de archivo no permitida");
+
+        String detectedMime = contentValidator.detectMimeType(file);
+        if (!detectedMime.equals(contentType)) {
+            throw new IllegalArgumentException("El contenido del archivo no coincide con un formato permitido o declarado");
+        }
     }
 
     private void deactivateCurrent(Long projectId, ProjectDocumentType type) {

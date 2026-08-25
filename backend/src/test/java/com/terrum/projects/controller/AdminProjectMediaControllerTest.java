@@ -6,6 +6,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.never;
+import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -13,10 +17,13 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.SpyBean;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import com.terrum.projects.repository.ProjectDocumentRepository;
+import com.terrum.storage.StorageService;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -28,12 +35,19 @@ class AdminProjectMediaControllerTest {
     @Autowired
     private ObjectMapper objectMapper;
 
+    @SpyBean
+    private StorageService storageService;
+
+    @Autowired
+    private ProjectDocumentRepository projectDocumentRepository;
+
     @Test
     void shouldUploadValidCoverAndPdfPlan() throws Exception {
         String token = loginAndGetToken();
         long projectId = createProject(token);
 
-        MockMultipartFile cover = new MockMultipartFile("file", "cover.jpg", "image/jpeg", "fake-image".getBytes());
+        byte[] validJpeg = new byte[]{(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+        MockMultipartFile cover = new MockMultipartFile("file", "cover.jpg", "image/jpeg", validJpeg);
         mockMvc.perform(multipart("/api/v1/admin/projects/{projectId}/media/cover", projectId)
                         .file(cover)
                         .header("Authorization", "Bearer " + token))
@@ -41,7 +55,8 @@ class AdminProjectMediaControllerTest {
                 .andExpect(jsonPath("$.type").value("COVER"))
                 .andExpect(jsonPath("$.url").exists());
 
-        MockMultipartFile plan = new MockMultipartFile("file", "plano.pdf", "application/pdf", "%PDF-test".getBytes());
+        byte[] validPdf = new byte[]{0x25, 0x50, 0x44, 0x46, 0x2D, 0x31, 0x2E, 0x34, 0x0A, 0x00, 0x00, 0x00};
+        MockMultipartFile plan = new MockMultipartFile("file", "plano.pdf", "application/pdf", validPdf);
         mockMvc.perform(multipart("/api/v1/admin/projects/{projectId}/media/plan", projectId)
                         .file(plan)
                         .header("Authorization", "Bearer " + token))
@@ -58,13 +73,35 @@ class AdminProjectMediaControllerTest {
     }
 
     @Test
-    void shouldRejectInvalidUploadType() throws Exception {
+    void shouldRejectInvalidUploadType_MagicBytesSpoofed() throws Exception {
         String token = loginAndGetToken();
         long projectId = createProject(token);
-        MockMultipartFile executable = new MockMultipartFile("file", "malware.exe", "application/x-msdownload", "bad".getBytes());
+
+        long initialCount = projectDocumentRepository.count();
+
+        // Extension is .jpg, MIME is image/jpeg, but content is executable/garbage
+        MockMultipartFile executable = new MockMultipartFile("file", "foto.jpg", "image/jpeg", "bad-executable-bytes".getBytes());
 
         mockMvc.perform(multipart("/api/v1/admin/projects/{projectId}/media/cover", projectId)
                         .file(executable)
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isBadRequest());
+
+        assertThat(projectDocumentRepository.count()).isEqualTo(initialCount);
+        verify(storageService, never()).storeProjectFile(any(), any(), any(), any());
+    }
+
+    @Test
+    void shouldRejectMimeMismatch() throws Exception {
+        String token = loginAndGetToken();
+        long projectId = createProject(token);
+
+        // Valid PNG bytes, but declared as image/jpeg
+        byte[] pngBytes = new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x00};
+        MockMultipartFile mismatch = new MockMultipartFile("file", "image.jpg", "image/jpeg", pngBytes);
+
+        mockMvc.perform(multipart("/api/v1/admin/projects/{projectId}/media/gallery", projectId)
+                        .file(mismatch)
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isBadRequest());
     }
@@ -86,14 +123,16 @@ class AdminProjectMediaControllerTest {
         String token = loginAndGetToken();
         long projectId = createProject(token);
 
-        MockMultipartFile firstCover = new MockMultipartFile("file", "cover-1.jpg", "image/jpeg", "first-image".getBytes());
+        byte[] validJpeg = new byte[]{(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+        MockMultipartFile firstCover = new MockMultipartFile("file", "cover-1.jpg", "image/jpeg", validJpeg);
         String firstResponse = mockMvc.perform(multipart("/api/v1/admin/projects/{projectId}/media/cover", projectId)
                         .file(firstCover)
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
 
-        MockMultipartFile secondCover = new MockMultipartFile("file", "cover-2.webp", "image/webp", "second-image".getBytes());
+        byte[] validWebp = new byte[]{0x52, 0x49, 0x46, 0x46, 0x00, 0x00, 0x00, 0x00, 0x57, 0x45, 0x42, 0x50, 0x00};
+        MockMultipartFile secondCover = new MockMultipartFile("file", "cover-2.webp", "image/webp", validWebp);
         String secondResponse = mockMvc.perform(multipart("/api/v1/admin/projects/{projectId}/media/cover", projectId)
                         .file(secondCover)
                         .header("Authorization", "Bearer " + token))
@@ -116,14 +155,16 @@ class AdminProjectMediaControllerTest {
         String token = loginAndGetToken();
         long projectId = createProject(token);
 
+        byte[] validPng = new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x00};
         mockMvc.perform(multipart("/api/v1/admin/projects/{projectId}/media/gallery", projectId)
-                        .file(new MockMultipartFile("file", "gallery-1.png", "image/png", "image-one".getBytes()))
+                        .file(new MockMultipartFile("file", "gallery-1.png", "image/png", validPng))
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.sortOrder").value(0));
 
+        byte[] validWebp = new byte[]{0x52, 0x49, 0x46, 0x46, 0x00, 0x00, 0x00, 0x00, 0x57, 0x45, 0x42, 0x50, 0x00};
         mockMvc.perform(multipart("/api/v1/admin/projects/{projectId}/media/gallery", projectId)
-                        .file(new MockMultipartFile("file", "gallery-2.webp", "image/webp", "image-two".getBytes()))
+                        .file(new MockMultipartFile("file", "gallery-2.webp", "image/webp", validWebp))
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.sortOrder").value(1));
@@ -138,7 +179,8 @@ class AdminProjectMediaControllerTest {
 
     @Test
     void shouldProtectAdminMediaEndpoints() throws Exception {
-        MockMultipartFile cover = new MockMultipartFile("file", "cover.jpg", "image/jpeg", "fake-image".getBytes());
+        byte[] validJpeg = new byte[]{(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+        MockMultipartFile cover = new MockMultipartFile("file", "cover.jpg", "image/jpeg", validJpeg);
         mockMvc.perform(multipart("/api/v1/admin/projects/{projectId}/media/cover", 1L).file(cover))
                 .andExpect(status().isUnauthorized());
     }
@@ -147,7 +189,8 @@ class AdminProjectMediaControllerTest {
     void shouldDeleteGalleryImage() throws Exception {
         String token = loginAndGetToken();
         long projectId = createProject(token);
-        MockMultipartFile image = new MockMultipartFile("file", "galeria.png", "image/png", "fake-image".getBytes());
+        byte[] validPng = new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x00};
+        MockMultipartFile image = new MockMultipartFile("file", "galeria.png", "image/png", validPng);
         String response = mockMvc.perform(multipart("/api/v1/admin/projects/{projectId}/media/gallery", projectId)
                         .file(image)
                         .header("Authorization", "Bearer " + token))
@@ -178,8 +221,9 @@ class AdminProjectMediaControllerTest {
         long projectId = project.get("id").asLong();
         String slug = project.get("slug").asText();
 
+        byte[] validJpeg = new byte[]{(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
         mockMvc.perform(multipart("/api/v1/admin/projects/{projectId}/media/cover", projectId)
-                        .file(new MockMultipartFile("file", "cover.jpg", "image/jpeg", "fake-image".getBytes()))
+                        .file(new MockMultipartFile("file", "cover.jpg", "image/jpeg", validJpeg))
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk());
 
