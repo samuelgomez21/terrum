@@ -58,7 +58,7 @@ export function FeaturedProjectsCarousel({ projects }: { projects: PublicProject
           <p>Terrum reúne oportunidades de tierra y paisaje con información clara, contacto directo y una experiencia pensada para decidir sin presión.</p>
           <div className="hero-actions">
             <Link className="primary-action" to="/proyectos">Ver catálogo <ArrowRight size={18} aria-hidden="true" /></Link>
-            {hasWhatsappContact && <a className="secondary-action" href={buildWhatsappUrl('Hola Terrum, quiero asesoría para invertir en un lote campestre.')} target="_blank" rel="noreferrer">
+            {hasWhatsappContact && <a className="secondary-action" href={buildWhatsappUrl('Hola Terrum, quiero asesoría para invertir en un lote campestre.')} target="_blank" rel="noopener noreferrer">
               <WhatsAppBrandIcon size={18} /> Hablar por WhatsApp
             </a>}
           </div>
@@ -100,7 +100,7 @@ export function FeaturedProjectsCarousel({ projects }: { projects: PublicProject
           <Link className="primary-action" to="/proyectos">
             Ver proyectos <ArrowRight size={18} aria-hidden="true" />
           </Link>
-          {hasWhatsappContact && <a className="secondary-action" href={buildWhatsappUrl(whatsappMessage)} target="_blank" rel="noreferrer">
+          {hasWhatsappContact && <a className="secondary-action" href={buildWhatsappUrl(whatsappMessage)} target="_blank" rel="noopener noreferrer">
             <WhatsAppBrandIcon size={18} /> Hablar por WhatsApp
           </a>}
         </div>
@@ -135,7 +135,7 @@ export function FeaturedProjectsCarousel({ projects }: { projects: PublicProject
           </dl>
           <div className="carousel-actions">
             <Link className="text-link" to={activeSlide.slug ? `/proyectos/${activeSlide.slug}` : '/proyectos'}>Ver detalle</Link>
-            {hasWhatsappContact && <a className="text-link whatsapp-text-link" href={buildWhatsappUrl(whatsappMessage)} target="_blank" rel="noreferrer">
+            {hasWhatsappContact && <a className="text-link whatsapp-text-link" href={buildWhatsappUrl(whatsappMessage)} target="_blank" rel="noopener noreferrer">
               Preguntar por WhatsApp
             </a>}
           </div>

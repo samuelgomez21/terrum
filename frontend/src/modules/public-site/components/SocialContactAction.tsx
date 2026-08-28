@@ -15,9 +15,10 @@ export function SocialContactAction({ kind, message = 'Hola Terrum, quiero infor
   const canPreview = isWhatsapp ? canPreviewWhatsappContact : canPreviewInstagramContact;
   const label = children ?? (isWhatsapp ? 'WhatsApp' : publicContactLinks.instagramLabel);
   const icon = isWhatsapp ? <WhatsAppBrandIcon size={16} /> : <InstagramBrandIcon size={16} />;
+  const ariaLabel = isWhatsapp ? 'WhatsApp' : `Instagram ${publicContactLinks.instagramLabel}`;
 
   if (hasRealLink) {
-    return <a className={className} href={isWhatsapp ? buildWhatsappUrl(message) : publicContactLinks.instagramUrl} target="_blank" rel="noreferrer">{icon}{label}</a>;
+    return <a className={className} href={isWhatsapp ? buildWhatsappUrl(message) : publicContactLinks.instagramUrl} target="_blank" rel="noopener noreferrer" aria-label={ariaLabel}>{icon}{label}</a>;
   }
 
   if (canPreview) {
