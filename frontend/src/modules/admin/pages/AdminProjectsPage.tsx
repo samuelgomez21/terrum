@@ -8,7 +8,7 @@ import type { PageResponse, ProjectStatus, ProjectSummary } from '../../shared/t
 import { formatCurrency, getProjectStatusLabel } from '../../shared/utils/formatters';
 
 export function AdminProjectsPage() {
-  const { token, role, clearSession } = useAuth();
+  const { role, clearSession } = useAuth();
   const [projectsPage, setProjectsPage] = useState<PageResponse<ProjectSummary> | null>(null);
   const [projectSearch, setProjectSearch] = useState('');
   const [projectStatus, setProjectStatus] = useState<ProjectStatus | ''>('');
@@ -23,7 +23,7 @@ export function AdminProjectsPage() {
 
   async function loadProjects(page = projectsPage?.page ?? 0) {
     try {
-      setProjectsPage(await getAdminProjects(token, { search: projectSearch, status: projectStatus, page, size: 8 }, clearSession));
+      setProjectsPage(await getAdminProjects({ search: projectSearch, status: projectStatus, page, size: 8 }, clearSession));
       setMessage('');
     } catch {
       setMessage('No se pudieron cargar los proyectos administrativos.');
@@ -38,7 +38,7 @@ export function AdminProjectsPage() {
 
     try {
       setIsDeleting(true);
-      await deleteProject(token, projectToDelete.id, clearSession);
+      await deleteProject(projectToDelete.id, clearSession);
       setProjectToDelete(null);
       setMessage(`Proyecto "${projectToDelete.name}" eliminado correctamente.`);
       await loadProjects(projectsPage?.page ?? 0);

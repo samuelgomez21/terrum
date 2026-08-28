@@ -178,9 +178,6 @@ export type CreateUserPayload = {
 };
 
 export type LoginResponse = {
-  tokenType: string | null;
-  accessToken: string | null;
-  role: string | null;
   requiresTwoFactor: boolean;
   challengeId: string | null;
   challengeExpiresAt: string | null;

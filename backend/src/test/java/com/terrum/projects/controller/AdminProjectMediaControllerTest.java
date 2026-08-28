@@ -13,6 +13,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.terrum.auth.security.JwtService;
+import com.terrum.users.entity.UserAccount;
+import com.terrum.users.repository.UserAccountRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -35,6 +38,12 @@ class AdminProjectMediaControllerTest {
     @Autowired
     private ObjectMapper objectMapper;
 
+    @Autowired
+    private JwtService jwtService;
+
+    @Autowired
+    private UserAccountRepository userAccountRepository;
+
     @SpyBean
     private StorageService storageService;
 
@@ -50,7 +59,8 @@ class AdminProjectMediaControllerTest {
         MockMultipartFile cover = new MockMultipartFile("file", "cover.jpg", "image/jpeg", validJpeg);
         mockMvc.perform(multipart("/api/v1/admin/projects/{projectId}/media/cover", projectId)
                         .file(cover)
-                        .header("Authorization", "Bearer " + token))
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
+                        .cookie(new jakarta.servlet.http.Cookie("terrum_admin_session", token)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.type").value("COVER"))
                 .andExpect(jsonPath("$.url").exists());
@@ -59,14 +69,15 @@ class AdminProjectMediaControllerTest {
         MockMultipartFile plan = new MockMultipartFile("file", "plano.pdf", "application/pdf", validPdf);
         mockMvc.perform(multipart("/api/v1/admin/projects/{projectId}/media/plan", projectId)
                         .file(plan)
-                        .header("Authorization", "Bearer " + token))
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
+                        .cookie(new jakarta.servlet.http.Cookie("terrum_admin_session", token)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.type").value("PLAN"))
                 .andExpect(jsonPath("$.contentType").value("application/pdf"))
                 .andExpect(jsonPath("$.fileKind").value("PDF"));
 
         mockMvc.perform(get("/api/v1/admin/projects/{projectId}/media", projectId)
-                        .header("Authorization", "Bearer " + token))
+                        .cookie(new jakarta.servlet.http.Cookie("terrum_admin_session", token)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.cover.type").value("COVER"))
                 .andExpect(jsonPath("$.plan.type").value("PLAN"));
@@ -84,7 +95,8 @@ class AdminProjectMediaControllerTest {
 
         mockMvc.perform(multipart("/api/v1/admin/projects/{projectId}/media/cover", projectId)
                         .file(executable)
-                        .header("Authorization", "Bearer " + token))
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
+                        .cookie(new jakarta.servlet.http.Cookie("terrum_admin_session", token)))
                 .andExpect(status().isBadRequest());
 
         assertThat(projectDocumentRepository.count()).isEqualTo(initialCount);
@@ -102,7 +114,8 @@ class AdminProjectMediaControllerTest {
 
         mockMvc.perform(multipart("/api/v1/admin/projects/{projectId}/media/gallery", projectId)
                         .file(mismatch)
-                        .header("Authorization", "Bearer " + token))
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
+                        .cookie(new jakarta.servlet.http.Cookie("terrum_admin_session", token)))
                 .andExpect(status().isBadRequest());
     }
 
@@ -114,7 +127,8 @@ class AdminProjectMediaControllerTest {
 
         mockMvc.perform(multipart("/api/v1/admin/projects/{projectId}/media/cover", projectId)
                         .file(empty)
-                        .header("Authorization", "Bearer " + token))
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
+                        .cookie(new jakarta.servlet.http.Cookie("terrum_admin_session", token)))
                 .andExpect(status().isBadRequest());
     }
 
@@ -127,7 +141,8 @@ class AdminProjectMediaControllerTest {
         MockMultipartFile firstCover = new MockMultipartFile("file", "cover-1.jpg", "image/jpeg", validJpeg);
         String firstResponse = mockMvc.perform(multipart("/api/v1/admin/projects/{projectId}/media/cover", projectId)
                         .file(firstCover)
-                        .header("Authorization", "Bearer " + token))
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
+                        .cookie(new jakarta.servlet.http.Cookie("terrum_admin_session", token)))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
 
@@ -135,7 +150,8 @@ class AdminProjectMediaControllerTest {
         MockMultipartFile secondCover = new MockMultipartFile("file", "cover-2.webp", "image/webp", validWebp);
         String secondResponse = mockMvc.perform(multipart("/api/v1/admin/projects/{projectId}/media/cover", projectId)
                         .file(secondCover)
-                        .header("Authorization", "Bearer " + token))
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
+                        .cookie(new jakarta.servlet.http.Cookie("terrum_admin_session", token)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.originalFilename").value("cover-2.webp"))
                 .andReturn().getResponse().getContentAsString();
@@ -144,7 +160,7 @@ class AdminProjectMediaControllerTest {
         long secondId = objectMapper.readTree(secondResponse).get("id").asLong();
 
         mockMvc.perform(get("/api/v1/admin/projects/{projectId}/media", projectId)
-                        .header("Authorization", "Bearer " + token))
+                        .cookie(new jakarta.servlet.http.Cookie("terrum_admin_session", token)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.cover.id").value(secondId))
                 .andExpect(jsonPath("$.cover.id").value(org.hamcrest.Matchers.not(firstId)));
@@ -158,19 +174,21 @@ class AdminProjectMediaControllerTest {
         byte[] validPng = new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x00};
         mockMvc.perform(multipart("/api/v1/admin/projects/{projectId}/media/gallery", projectId)
                         .file(new MockMultipartFile("file", "gallery-1.png", "image/png", validPng))
-                        .header("Authorization", "Bearer " + token))
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
+                        .cookie(new jakarta.servlet.http.Cookie("terrum_admin_session", token)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.sortOrder").value(0));
 
         byte[] validWebp = new byte[]{0x52, 0x49, 0x46, 0x46, 0x00, 0x00, 0x00, 0x00, 0x57, 0x45, 0x42, 0x50, 0x00};
         mockMvc.perform(multipart("/api/v1/admin/projects/{projectId}/media/gallery", projectId)
                         .file(new MockMultipartFile("file", "gallery-2.webp", "image/webp", validWebp))
-                        .header("Authorization", "Bearer " + token))
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
+                        .cookie(new jakarta.servlet.http.Cookie("terrum_admin_session", token)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.sortOrder").value(1));
 
         mockMvc.perform(get("/api/v1/admin/projects/{projectId}/media", projectId)
-                        .header("Authorization", "Bearer " + token))
+                        .cookie(new jakarta.servlet.http.Cookie("terrum_admin_session", token)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.gallery.size()").value(2))
                 .andExpect(jsonPath("$.gallery[0].sortOrder").value(0))
@@ -193,17 +211,19 @@ class AdminProjectMediaControllerTest {
         MockMultipartFile image = new MockMultipartFile("file", "galeria.png", "image/png", validPng);
         String response = mockMvc.perform(multipart("/api/v1/admin/projects/{projectId}/media/gallery", projectId)
                         .file(image)
-                        .header("Authorization", "Bearer " + token))
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
+                        .cookie(new jakarta.servlet.http.Cookie("terrum_admin_session", token)))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
         long documentId = objectMapper.readTree(response).get("id").asLong();
 
         mockMvc.perform(delete("/api/v1/admin/projects/{projectId}/media/{documentId}", projectId, documentId)
-                        .header("Authorization", "Bearer " + token))
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
+                        .cookie(new jakarta.servlet.http.Cookie("terrum_admin_session", token)))
                 .andExpect(status().isNoContent());
 
         mockMvc.perform(get("/api/v1/admin/projects/{projectId}/media", projectId)
-                        .header("Authorization", "Bearer " + token))
+                        .cookie(new jakarta.servlet.http.Cookie("terrum_admin_session", token)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.gallery.size()").value(0));
     }
@@ -212,7 +232,8 @@ class AdminProjectMediaControllerTest {
     void shouldNotExposeUnpublishedProjectMediaPublicly() throws Exception {
         String token = loginAndGetToken();
         String created = mockMvc.perform(post("/api/v1/admin/projects")
-                        .header("Authorization", "Bearer " + token)
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
+                        .cookie(new jakarta.servlet.http.Cookie("terrum_admin_session", token))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(projectPayload("Media Oculto Terrum", "MOT-01", false)))
                 .andExpect(status().isCreated())
@@ -224,7 +245,8 @@ class AdminProjectMediaControllerTest {
         byte[] validJpeg = new byte[]{(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
         mockMvc.perform(multipart("/api/v1/admin/projects/{projectId}/media/cover", projectId)
                         .file(new MockMultipartFile("file", "cover.jpg", "image/jpeg", validJpeg))
-                        .header("Authorization", "Bearer " + token))
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
+                        .cookie(new jakarta.servlet.http.Cookie("terrum_admin_session", token)))
                 .andExpect(status().isOk());
 
         mockMvc.perform(get("/api/v1/public/projects/{slug}/media", slug))
@@ -233,7 +255,8 @@ class AdminProjectMediaControllerTest {
 
     private long createProject(String token) throws Exception {
         String response = mockMvc.perform(post("/api/v1/admin/projects")
-                        .header("Authorization", "Bearer " + token)
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
+                        .cookie(new jakarta.servlet.http.Cookie("terrum_admin_session", token))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(projectPayload("Media Terrum Test", "MT-01", true)))
                 .andExpect(status().isCreated())
@@ -256,16 +279,11 @@ class AdminProjectMediaControllerTest {
                 """.formatted(name, published, lotCode);
     }
 
-    private String loginAndGetToken() throws Exception {
-        String response = mockMvc.perform(post("/api/v1/auth/login")
-                        .with(request -> { request.setRemoteAddr("10.20.0.1"); return request; })
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"email":"superadmin@terrum.local","password":"SuperAdmin123*"}
-                                """))
-                .andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString();
-        JsonNode json = objectMapper.readTree(response);
-        return json.get("accessToken").asText();
+    private String loginAndGetToken() {
+        UserAccount user = userAccountRepository.findByEmailIgnoreCase("superadmin@terrum.local").orElseThrow();
+        return jwtService.generateToken(new org.springframework.security.core.userdetails.User(
+                user.getEmail(), user.getPasswordHash(), user.isEnabled(), true, true, true,
+                java.util.List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_" + user.getRole().name()))
+        ), user.getTokenVersion());
     }
 }

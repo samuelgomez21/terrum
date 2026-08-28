@@ -7,8 +7,9 @@ import com.terrum.auth.rate.LoginAttemptService;
 import com.terrum.auth.rate.LoginRateLimitExceededException;
 import com.terrum.identity.dto.AuthDtos.*;
 import com.terrum.identity.service.IdentityAuthService;
-import com.terrum.auth.security.JwtService;
+import com.terrum.auth.security.AdminSessionCookieService;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -20,7 +21,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpHeaders;
 
 @RestController
 @RequestMapping("/api/v1/auth")
@@ -30,24 +31,21 @@ public class AuthController {
 
     private final AuthenticationManager authenticationManager;
     private final IdentityAuthService identityAuthService;
-    private final JwtService jwtService;
-    private final boolean twoFactorEnabled;
     private final LoginAttemptService loginAttemptService;
     private final ClientIpResolver clientIpResolver;
+    private final AdminSessionCookieService adminSessionCookieService;
 
     public AuthController(
             AuthenticationManager authenticationManager,
             IdentityAuthService identityAuthService,
-            JwtService jwtService,
             LoginAttemptService loginAttemptService,
             ClientIpResolver clientIpResolver,
-            @Value("${terrum.security.two-factor-enabled:true}") boolean twoFactorEnabled) {
+            AdminSessionCookieService adminSessionCookieService) {
         this.authenticationManager = authenticationManager;
         this.identityAuthService = identityAuthService;
-        this.jwtService = jwtService;
         this.loginAttemptService = loginAttemptService;
         this.clientIpResolver = clientIpResolver;
-        this.twoFactorEnabled = twoFactorEnabled;
+        this.adminSessionCookieService = adminSessionCookieService;
     }
 
     @PostMapping("/login")
@@ -59,16 +57,10 @@ public class AuthController {
         }
 
         try {
-            Authentication authentication = authenticationManager.authenticate(
+            authenticationManager.authenticate(
                     new UsernamePasswordAuthenticationToken(request.email(), request.password())
             );
-            org.springframework.security.core.userdetails.UserDetails userDetails = (org.springframework.security.core.userdetails.UserDetails) authentication.getPrincipal();
             loginAttemptService.recordSuccess(request.email(), clientIp);
-            if (!twoFactorEnabled) {
-                String role = userDetails.getAuthorities().stream().findFirst().map(a -> a.getAuthority().replace("ROLE_", "")).orElse("");
-                String token = jwtService.generateToken(userDetails);
-                return LoginResponse.authenticated("Bearer", token, role);
-            }
             log.info("Password correcto, 2FA requerido ip={} usuario={}", clientIp, maskEmail(request.email()));
             return identityAuthService.createTwoFactorChallenge(request.email(), clientIp);
         } catch (AuthenticationException exception) {
@@ -77,8 +69,16 @@ public class AuthController {
     }
 
     @PostMapping("/2fa/verify")
-    LoginResponse verifyTwoFactor(@Valid @RequestBody TwoFactorVerifyRequest request, HttpServletRequest httpRequest) {
-        return identityAuthService.verifyTwoFactor(request.challengeId(), request.code(), clientIpResolver.resolve(httpRequest));
+    LoginResponse verifyTwoFactor(@Valid @RequestBody TwoFactorVerifyRequest request, HttpServletRequest httpRequest, HttpServletResponse response) {
+        String jwt = identityAuthService.verifyTwoFactor(request.challengeId(), request.code(), clientIpResolver.resolve(httpRequest));
+        response.addHeader(HttpHeaders.SET_COOKIE, adminSessionCookieService.createSessionCookie(jwt).toString());
+        return LoginResponse.authenticated();
+    }
+
+    @PostMapping("/logout")
+    GenericMessageResponse logout(HttpServletResponse response) {
+        response.addHeader(HttpHeaders.SET_COOKIE, adminSessionCookieService.clearSessionCookie().toString());
+        return new GenericMessageResponse("Sesion cerrada correctamente.");
     }
 
     @PostMapping("/2fa/resend")

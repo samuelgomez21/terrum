@@ -15,7 +15,7 @@ const userInitialForm = {
 type UserFormState = typeof userInitialForm;
 
 export function AdminUsersPage() {
-  const { token, role: currentUserRole, clearSession } = useAuth();
+  const { role: currentUserRole, clearSession } = useAuth();
   const [usersPage, setUsersPage] = useState<PageResponse<UserSummary> | null>(null);
   const [userForm, setUserForm] = useState<UserFormState>(userInitialForm);
   const [userSearch, setUserSearch] = useState('');
@@ -29,7 +29,7 @@ export function AdminUsersPage() {
   useEffect(() => {
     let isMounted = true;
 
-    getUsers(token, { page: 0, size: 8 }, clearSession)
+    getUsers({ page: 0, size: 8 }, clearSession)
       .then((data) => {
         if (!isMounted) return;
         setUsersPage(data);
@@ -44,11 +44,11 @@ export function AdminUsersPage() {
     return () => {
       isMounted = false;
     };
-  }, [clearSession, token]);
+  }, [clearSession]);
 
   async function loadUsers(page = userPageNumber) {
     try {
-      const data = await getUsers(token, { search: userSearch, role: userRole, enabled: userEnabled, page, size: 8 }, clearSession);
+      const data = await getUsers({ search: userSearch, role: userRole, enabled: userEnabled, page, size: 8 }, clearSession);
       setUsersPage(data);
       setUserPageNumber(data.page);
     } catch {
@@ -62,7 +62,7 @@ export function AdminUsersPage() {
     showMessage('info', 'Creando invitación...');
 
     try {
-      await createUser(token, userForm, clearSession);
+      await createUser(userForm, clearSession);
       setUserForm(userInitialForm);
       await loadUsers(0);
       showMessage('success', 'Usuario invitado. El correo fue enviado.');
@@ -84,7 +84,7 @@ export function AdminUsersPage() {
 
   async function toggleUser(user: UserSummary) {
     try {
-      await updateUser(token, user.id, { enabled: !user.enabled }, clearSession);
+      await updateUser(user.id, { enabled: !user.enabled }, clearSession);
       await loadUsers();
       showMessage('success', user.enabled ? 'Usuario desactivado.' : 'Usuario activado.');
     } catch {
@@ -94,7 +94,7 @@ export function AdminUsersPage() {
 
   async function handleResendInvitation(user: UserSummary) {
     try {
-      await resendInvitation(token, user.id, clearSession);
+      await resendInvitation(user.id, clearSession);
       await loadUsers();
       showMessage('success', 'Invitación reenviada.');
     } catch {

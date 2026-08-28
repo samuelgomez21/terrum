@@ -8,7 +8,7 @@ import type { ProjectMediaCollection, ProjectSummary } from '../../shared/types/
 export function AdminProjectDetailPage() {
   const { id } = useParams<{ id: string }>();
   const projectId = Number(id);
-  const { token, clearSession } = useAuth();
+  const { clearSession } = useAuth();
   const [form, setForm] = useState<ProjectFormState>(emptyProjectForm);
   const [lots, setLots] = useState<LotDraft[]>([]);
   const [project, setProject] = useState<ProjectSummary | null>(null);
@@ -23,7 +23,7 @@ export function AdminProjectDetailPage() {
   async function loadProject() {
     if (!projectId) return;
     try {
-      const [projectData, mediaData] = await Promise.all([getAdminProject(token, projectId, clearSession), getProjectMedia(token, projectId, clearSession)]);
+      const [projectData, mediaData] = await Promise.all([getAdminProject(projectId, clearSession), getProjectMedia(projectId, clearSession)]);
       setProject(projectData);
       setForm(projectToForm(projectData));
       setLots(projectLotsToDrafts(projectData));
@@ -38,11 +38,11 @@ export function AdminProjectDetailPage() {
     if (!projectId) return;
     setIsSaving(true);
     try {
-      await updateProject(token, projectId, { name: form.name, location: form.location, description: form.description, shortDescription: form.shortDescription || undefined, status: form.status, startingPrice: Number(form.startingPrice), areaRange: form.areaRange, featured: form.featured, published: publish, sortOrder: Number(form.sortOrder || 0), mainImageUrl: form.mainImageUrl || undefined, metaTitle: form.metaTitle || undefined, metaDescription: form.metaDescription || undefined }, clearSession);
+      await updateProject(projectId, { name: form.name, location: form.location, description: form.description, shortDescription: form.shortDescription || undefined, status: form.status, startingPrice: Number(form.startingPrice), areaRange: form.areaRange, featured: form.featured, published: publish, sortOrder: Number(form.sortOrder || 0), mainImageUrl: form.mainImageUrl || undefined, metaTitle: form.metaTitle || undefined, metaDescription: form.metaDescription || undefined }, clearSession);
       for (const lot of lots) {
         const payload = { code: lot.code, areaSquareMeters: Number(lot.areaSquareMeters), price: Number(lot.price), status: lot.status, topography: lot.topography || undefined, commercialNote: lot.commercialNote || undefined };
-        if (Number(lot.id) > 0) await updateLot(token, Number(lot.id), payload, clearSession);
-        else await createLot(token, projectId, payload, clearSession);
+        if (Number(lot.id) > 0) await updateLot(Number(lot.id), payload, clearSession);
+        else await createLot(projectId, payload, clearSession);
       }
       setMessage('Proyecto actualizado correctamente.');
       await loadProject();
@@ -54,15 +54,15 @@ export function AdminProjectDetailPage() {
   }
 
   async function handleUploadMedia(kind: MediaKind, file: File) {
-    await uploadProjectMedia(token, projectId, kind, file, clearSession);
-    setMedia(await getProjectMedia(token, projectId, clearSession));
+    await uploadProjectMedia(projectId, kind, file, clearSession);
+    setMedia(await getProjectMedia(projectId, clearSession));
   }
 
   async function handleDeleteMedia(kind: MediaKind, documentId?: number) {
-    if (kind === 'cover') await deleteProjectCover(token, projectId, clearSession);
-    else if (kind === 'plan') await deleteProjectPlan(token, projectId, clearSession);
-    else if (documentId) await deleteProjectMedia(token, projectId, documentId, clearSession);
-    setMedia(await getProjectMedia(token, projectId, clearSession));
+    if (kind === 'cover') await deleteProjectCover(projectId, clearSession);
+    else if (kind === 'plan') await deleteProjectPlan(projectId, clearSession);
+    else if (documentId) await deleteProjectMedia(projectId, documentId, clearSession);
+    setMedia(await getProjectMedia(projectId, clearSession));
   }
 
   async function handleDeleteExistingLot(lot: LotDraft) {
@@ -72,7 +72,7 @@ export function AdminProjectDetailPage() {
     setDeletingLotId(lot.id);
     setMessage('');
     try {
-      await deleteLot(token, Number(lot.id), clearSession);
+      await deleteLot(Number(lot.id), clearSession);
       setMessage('Lote eliminado correctamente.');
       await loadProject();
     } catch {

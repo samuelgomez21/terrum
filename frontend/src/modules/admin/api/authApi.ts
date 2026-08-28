@@ -19,9 +19,12 @@ export function resetPassword(token: string, newPassword: string, confirmPasswor
 export function acceptInvitation(token: string, password: string, confirmPassword: string): Promise<{ message: string }> {
   return apiRequest('/auth/invitations/accept', { method: 'POST', body: JSON.stringify({ token, password, confirmPassword }) });
 }
-export function getMe(token: string, onUnauthorized?: () => void): Promise<MeResponse> {
-  return apiRequest('/admin/me', {}, { token, onUnauthorized });
+export function getMe(onUnauthorized?: () => void): Promise<MeResponse> {
+  return apiRequest('/admin/me', {}, { onUnauthorized });
 }
-export function changePassword(token: string, currentPassword: string, newPassword: string, confirmPassword: string, onUnauthorized?: () => void): Promise<{ message: string }> {
-  return apiRequest('/admin/me/password', { method: 'POST', body: JSON.stringify({ currentPassword, newPassword, confirmPassword }) }, { token, onUnauthorized });
+export function changePassword(currentPassword: string, newPassword: string, confirmPassword: string, onUnauthorized?: () => void): Promise<{ message: string }> {
+  return apiRequest('/admin/me/password', { method: 'POST', body: JSON.stringify({ currentPassword, newPassword, confirmPassword }) }, { onUnauthorized });
+}
+export function logout(onUnauthorized?: () => void): Promise<{ message: string }> {
+  return apiRequest('/auth/logout', { method: 'POST' }, { onUnauthorized });
 }

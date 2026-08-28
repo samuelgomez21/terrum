@@ -63,6 +63,10 @@ public class JwtService {
                 && tokenVersion == currentTokenVersion;
     }
 
+    public long getExpirationSeconds() {
+        return expirationMinutes * 60;
+    }
+
     private Claims extractClaims(String token) {
         return Jwts.parser()
                 .verifyWith(secretKey)

@@ -16,12 +16,13 @@ export function AdminLoginPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [message, setMessage] = useState('');
-  const { isAuthenticated, saveSession } = useAuth();
+  const { isAuthenticated, isHydrating, refreshSession } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const state = location.state as LocationState | null;
 
   useEffect(() => { setPageMetadata('Acceso | Terrum', 'Ingreso seguro para el equipo Terrum.'); }, []);
+  if (isHydrating) return null;
   if (isAuthenticated) return <Navigate to="/admin" replace />;
 
   async function handlePasswordStep(event: FormEvent<HTMLFormElement>) {
@@ -33,9 +34,6 @@ export function AdminLoginPage() {
       if (response.requiresTwoFactor && response.challengeId) {
         setChallengeId(response.challengeId);
         setMessage('Te enviamos un código de verificación al correo registrado.');
-      } else if (response.accessToken && response.role) {
-        saveSession(response.accessToken, response.role);
-        navigate(state?.from?.pathname ?? '/admin', { replace: true });
       }
     } catch {
       setMessage('No fue posible validar el acceso. Revisa los datos o espera unos minutos.');
@@ -50,9 +48,8 @@ export function AdminLoginPage() {
     setIsLoading(true);
     setMessage('Confirmando identidad...');
     try {
-      const response = await verifyTwoFactor(challengeId, code);
-      if (!response.accessToken || !response.role) throw new Error('missing-token');
-      saveSession(response.accessToken, response.role);
+      await verifyTwoFactor(challengeId, code);
+      await refreshSession();
       navigate(state?.from?.pathname ?? '/admin', { replace: true });
     } catch {
       setMessage('El código no es válido o ya expiró. Solicita uno nuevo si lo necesitas.');

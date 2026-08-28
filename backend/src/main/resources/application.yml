@@ -26,6 +26,11 @@ terrum:
   security:
     jwt-secret: ${JWT_SECRET}
     jwt-expiration-minutes: ${JWT_EXPIRATION_MINUTES:120}
+    admin-session-cookie:
+      name: ${TERRUM_ADMIN_SESSION_COOKIE_NAME:terrum_admin_session}
+      secure: ${TERRUM_ADMIN_SESSION_COOKIE_SECURE:true}
+      same-site: ${TERRUM_ADMIN_SESSION_COOKIE_SAME_SITE:Strict}
+      path: ${TERRUM_ADMIN_SESSION_COOKIE_PATH:/api/v1/}
     admin-email: ${ADMIN_EMAIL}
     admin-password: ${ADMIN_PASSWORD}
     allowed-origins: ${ALLOWED_ORIGINS:}

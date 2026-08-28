@@ -67,6 +67,7 @@ class AdminUserControllerTest {
                 "Nuevo Superadmin", "nuevo.super@test.com", "Password123*", UserRole.SUPER_ADMIN, true
         );
         mockMvc.perform(post("/api/v1/admin/users")
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isCreated());
@@ -79,6 +80,7 @@ class AdminUserControllerTest {
                 "Escalada", "escalada@test.com", "Password123*", UserRole.SUPER_ADMIN, true
         );
         mockMvc.perform(post("/api/v1/admin/users")
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isForbidden());
@@ -100,6 +102,7 @@ class AdminUserControllerTest {
                 "Escalada Vendedor", "escv@test.com", "Password123*", UserRole.SUPER_ADMIN, true
         );
         mockMvc.perform(post("/api/v1/admin/users")
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isForbidden());
@@ -112,6 +115,7 @@ class AdminUserControllerTest {
                 "Vendedor Valido", "vv_unique@test.com", "Password123*", UserRole.VENDEDOR, true
         );
         mockMvc.perform(post("/api/v1/admin/users")
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isCreated());

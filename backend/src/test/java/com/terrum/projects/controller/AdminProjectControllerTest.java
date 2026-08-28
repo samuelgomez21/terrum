@@ -13,6 +13,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.terrum.auth.security.JwtService;
+import com.terrum.users.entity.UserAccount;
+import com.terrum.users.repository.UserAccountRepository;
 import com.terrum.leads.entity.Lead;
 import com.terrum.leads.entity.LeadStatus;
 import com.terrum.leads.repository.LeadRepository;
@@ -44,6 +47,12 @@ class AdminProjectControllerTest {
     private ObjectMapper objectMapper;
 
     @Autowired
+    private JwtService jwtService;
+
+    @Autowired
+    private UserAccountRepository userAccountRepository;
+
+    @Autowired
     private ProjectRepository projectRepository;
 
     @Autowired
@@ -55,6 +64,7 @@ class AdminProjectControllerTest {
     @Test
     void shouldRejectAdminProjectCreationWithoutToken() throws Exception {
         mockMvc.perform(post("/api/v1/admin/projects")
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(validProjectPayload()))
                 .andExpect(status().isUnauthorized());
@@ -63,6 +73,7 @@ class AdminProjectControllerTest {
     @Test
     void shouldRejectAdminProjectUpdateWithoutToken() throws Exception {
         mockMvc.perform(put("/api/v1/admin/projects/{id}", 1)
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(updateProjectPayload("Proyecto sin token", "ACTIVE")))
                 .andExpect(status().isUnauthorized());
@@ -81,13 +92,14 @@ class AdminProjectControllerTest {
         String token = loginAndGetToken();
 
         mockMvc.perform(post("/api/v1/admin/projects")
-                        .header("Authorization", "Bearer " + token)
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
+                        .cookie(new jakarta.servlet.http.Cookie("terrum_admin_session", token))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(uniqueProjectPayload()))
                 .andExpect(status().isCreated());
 
         mockMvc.perform(get("/api/v1/admin/projects")
-                        .header("Authorization", "Bearer " + token)
+                        .cookie(new jakarta.servlet.http.Cookie("terrum_admin_session", token))
                         .param("search", "Proyecto Paginado")
                         .param("status", "ACTIVE"))
                 .andExpect(status().isOk())
@@ -100,7 +112,8 @@ class AdminProjectControllerTest {
         String token = loginAndGetToken();
 
         mockMvc.perform(post("/api/v1/admin/projects")
-                        .header("Authorization", "Bearer " + token)
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
+                        .cookie(new jakarta.servlet.http.Cookie("terrum_admin_session", token))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(validProjectPayload()))
                 .andExpect(status().isCreated())
@@ -115,7 +128,8 @@ class AdminProjectControllerTest {
         String token = loginAndGetToken();
 
         mockMvc.perform(post("/api/v1/admin/projects")
-                        .header("Authorization", "Bearer " + token)
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
+                        .cookie(new jakarta.servlet.http.Cookie("terrum_admin_session", token))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -136,7 +150,8 @@ class AdminProjectControllerTest {
     void shouldGetAndUpdateProjectStatusWithoutRegeneratingSlug() throws Exception {
         String token = loginAndGetToken();
         String response = mockMvc.perform(post("/api/v1/admin/projects")
-                        .header("Authorization", "Bearer " + token)
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
+                        .cookie(new jakarta.servlet.http.Cookie("terrum_admin_session", token))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(uniqueProjectPayload()))
                 .andExpect(status().isCreated())
@@ -147,13 +162,14 @@ class AdminProjectControllerTest {
         Long id = json.get("id").asLong();
         String slug = json.get("slug").asText();
 
-        mockMvc.perform(get("/api/v1/admin/projects/{id}", id).header("Authorization", "Bearer " + token))
+        mockMvc.perform(get("/api/v1/admin/projects/{id}", id).cookie(new jakarta.servlet.http.Cookie("terrum_admin_session", token)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.slug").value(slug))
                 .andExpect(jsonPath("$.status").value("ACTIVE"));
 
         mockMvc.perform(put("/api/v1/admin/projects/{id}", id)
-                        .header("Authorization", "Bearer " + token)
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
+                        .cookie(new jakarta.servlet.http.Cookie("terrum_admin_session", token))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(updateProjectPayload("Nombre Editado P1C", "SOLD_OUT")))
                 .andExpect(status().isOk())
@@ -161,7 +177,7 @@ class AdminProjectControllerTest {
                 .andExpect(jsonPath("$.status").value("SOLD_OUT"))
                 .andExpect(jsonPath("$.slug").value(slug));
 
-        mockMvc.perform(get("/api/v1/admin/projects/{id}", id).header("Authorization", "Bearer " + token))
+        mockMvc.perform(get("/api/v1/admin/projects/{id}", id).cookie(new jakarta.servlet.http.Cookie("terrum_admin_session", token)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("SOLD_OUT"))
                 .andExpect(jsonPath("$.slug").value(slug));
@@ -172,7 +188,8 @@ class AdminProjectControllerTest {
         String token = loginAndGetToken();
 
         mockMvc.perform(put("/api/v1/admin/projects/{id}", 1)
-                        .header("Authorization", "Bearer " + token)
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
+                        .cookie(new jakarta.servlet.http.Cookie("terrum_admin_session", token))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(updateProjectPayload("Estado Invalido", "ARCHIVED")))
                 .andExpect(status().is4xxClientError());
@@ -183,14 +200,14 @@ class AdminProjectControllerTest {
         String token = loginAndGetToken();
 
         mockMvc.perform(get("/api/v1/admin/projects")
-                        .header("Authorization", "Bearer " + token)
+                        .cookie(new jakarta.servlet.http.Cookie("terrum_admin_session", token))
                         .param("page", "1000")
                         .param("size", "10"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.page").value(1000));
 
         mockMvc.perform(get("/api/v1/admin/projects")
-                        .header("Authorization", "Bearer " + token)
+                        .cookie(new jakarta.servlet.http.Cookie("terrum_admin_session", token))
                         .param("page", "1001")
                         .param("size", "10"))
                 .andExpect(status().isBadRequest());
@@ -274,23 +291,12 @@ class AdminProjectControllerTest {
         ));
     }
 
-    private String loginAndGetToken() throws Exception {
-        String response = mockMvc.perform(post("/api/v1/auth/login")
-                        .with(request -> { request.setRemoteAddr("10.20.0.3"); return request; })
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {
-                                  "email": "superadmin@terrum.local",
-                                  "password": "SuperAdmin123*"
-                                }
-                                """))
-                .andExpect(status().isOk())
-                .andReturn()
-                .getResponse()
-                .getContentAsString();
-
-        JsonNode json = objectMapper.readTree(response);
-        return json.get("accessToken").asText();
+    private String loginAndGetToken() {
+        UserAccount user = userAccountRepository.findByEmailIgnoreCase("superadmin@terrum.local").orElseThrow();
+        return jwtService.generateToken(new org.springframework.security.core.userdetails.User(
+                user.getEmail(), user.getPasswordHash(), user.isEnabled(), true, true, true,
+                java.util.List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_" + user.getRole().name()))
+        ), user.getTokenVersion());
     }
 
     private Project testProject(String name) {

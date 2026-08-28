@@ -48,7 +48,7 @@ const newLot = (): LotDraft => ({
 });
 
 export function AdminProjectCreatePage() {
-  const { token, clearSession } = useAuth();
+  const { clearSession } = useAuth();
   const navigate = useNavigate();
   const [form, setForm] = useState<ProjectFormState>(emptyProjectForm);
   const [lots, setLots] = useState<LotDraft[]>([newLot()]);
@@ -64,8 +64,8 @@ export function AdminProjectCreatePage() {
     setIsSaving(true);
     setMessage('');
     try {
-      const project = await createProject(token, buildPayload(form, lots, publish), clearSession);
-      await uploadPendingMedia(project.id, token, clearSession, coverFile, galleryFiles, planFile);
+      const project = await createProject(buildPayload(form, lots, publish), clearSession);
+      await uploadPendingMedia(project.id, clearSession, coverFile, galleryFiles, planFile);
       navigate(`/admin/proyectos/${project.id}`);
     } catch {
       setMessage('No fue posible crear el proyecto. Revisa campos obligatorios, códigos de lote duplicados y formatos de archivo permitidos.');
@@ -379,10 +379,10 @@ function findDuplicatedLotCodes(lots: LotDraft[]) {
   return duplicated;
 }
 
-async function uploadPendingMedia(projectId: number, token: string, onUnauthorized: () => void, cover: File | null, gallery: File[], plan: File | null) {
-  if (cover) await uploadProjectMedia(token, projectId, 'cover', cover, onUnauthorized);
-  for (const file of gallery) await uploadProjectMedia(token, projectId, 'gallery', file, onUnauthorized);
-  if (plan) await uploadProjectMedia(token, projectId, 'plan', plan, onUnauthorized);
+async function uploadPendingMedia(projectId: number, onUnauthorized: () => void, cover: File | null, gallery: File[], plan: File | null) {
+  if (cover) await uploadProjectMedia(projectId, 'cover', cover, onUnauthorized);
+  for (const file of gallery) await uploadProjectMedia(projectId, 'gallery', file, onUnauthorized);
+  if (plan) await uploadProjectMedia(projectId, 'plan', plan, onUnauthorized);
 }
 
 export type { FormStep, LotDraft, MediaKind, ProjectFormState };

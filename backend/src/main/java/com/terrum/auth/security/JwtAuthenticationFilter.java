@@ -8,6 +8,7 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.Cookie;
 import java.io.IOException;
 import java.time.Instant;
 import java.util.List;
@@ -27,16 +28,19 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private final TerrumUserDetailsService userDetailsService;
     private final ObjectMapper objectMapper;
     private final UserAccountRepository userAccountRepository;
+    private final AdminSessionCookieService adminSessionCookieService;
 
     public JwtAuthenticationFilter(
             JwtService jwtService,
             TerrumUserDetailsService userDetailsService,
             ObjectMapper objectMapper,
-            UserAccountRepository userAccountRepository) {
+            UserAccountRepository userAccountRepository,
+            AdminSessionCookieService adminSessionCookieService) {
         this.jwtService = jwtService;
         this.userDetailsService = userDetailsService;
         this.objectMapper = objectMapper;
         this.userAccountRepository = userAccountRepository;
+        this.adminSessionCookieService = adminSessionCookieService;
     }
 
     @Override
@@ -45,14 +49,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             HttpServletResponse response,
             FilterChain filterChain
     ) throws ServletException, IOException {
-        String authorizationHeader = request.getHeader("Authorization");
-
-        if (authorizationHeader == null || !authorizationHeader.startsWith("Bearer ")) {
+        String token = extractSessionCookie(request);
+        if (token == null || token.isBlank()) {
             filterChain.doFilter(request, response);
             return;
         }
 
-        String token = authorizationHeader.substring(7);
         String username;
 
         try {
@@ -92,6 +94,19 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         }
 
         filterChain.doFilter(request, response);
+    }
+
+    private String extractSessionCookie(HttpServletRequest request) {
+        Cookie[] cookies = request.getCookies();
+        if (cookies == null) {
+            return null;
+        }
+        for (Cookie cookie : cookies) {
+            if (adminSessionCookieService.cookieName().equals(cookie.getName())) {
+                return cookie.getValue();
+            }
+        }
+        return null;
     }
 
     private void rejectUnauthorized(HttpServletResponse response) throws IOException {

@@ -6,7 +6,7 @@ import type { MeResponse } from '../../shared/types/domain';
 import { getRoleLabel } from '../../shared/utils/formatters';
 
 export function MyAccountPage() {
-  const { token, clearSession } = useAuth();
+  const { clearSession } = useAuth();
   const [me, setMe] = useState<MeResponse | null>(null);
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -16,14 +16,14 @@ export function MyAccountPage() {
   const [showPassword, setShowPassword] = useState(false);
 
   useEffect(() => {
-    getMe(token, clearSession).then(setMe).catch(() => setMessage('No se pudo cargar tu cuenta.'));
-  }, [token, clearSession]);
+    getMe(clearSession).then(setMe).catch(() => setMessage('No se pudo cargar tu cuenta.'));
+  }, [clearSession]);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     setLoading(true);
     try {
-      await changePassword(token, currentPassword, newPassword, confirmPassword, clearSession);
+      await changePassword(currentPassword, newPassword, confirmPassword, clearSession);
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');

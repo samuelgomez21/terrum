@@ -10,7 +10,7 @@ import { WhatsAppBrandIcon } from '../../shared/components/SocialIcons';
 const leadStatuses: LeadStatus[] = ['NEW', 'CONTACTED', 'INTERESTED', 'DISCARDED'];
 
 export function AdminLeadsPage() {
-  const { token, clearSession } = useAuth();
+  const { clearSession } = useAuth();
   const [leadsPage, setLeadsPage] = useState<PageResponse<AdminLead> | null>(null);
   const [status, setStatus] = useState<LeadStatus | ''>('');
   const [search, setSearch] = useState('');
@@ -24,7 +24,7 @@ export function AdminLeadsPage() {
 
   async function loadLeads(page = leadsPage?.page ?? 0) {
     try {
-      setLeadsPage(await getAdminLeads(token, { status, search, projectId, page, size: 10 }, clearSession));
+      setLeadsPage(await getAdminLeads({ status, search, projectId, page, size: 10 }, clearSession));
       setMessage('');
     } catch {
       setMessage('No fue posible cargar los interesados.');
@@ -60,7 +60,7 @@ export function AdminLeadsPage() {
                 <div><dt>Fecha</dt><dd>{new Date(lead.createdAt).toLocaleDateString('es-CO')}</dd></div>
               </dl>
               <div className="button-row lead-actions">
-                <select value={lead.status} aria-label={`Estado de ${lead.fullName}`} onChange={(event) => void updateLeadStatus(token, lead.id, event.target.value as LeadStatus, clearSession).then(() => loadLeads())}>{leadStatuses.map((item) => <option key={item} value={item}>{getLeadStatusLabel(item)}</option>)}</select>
+                <select value={lead.status} aria-label={`Estado de ${lead.fullName}`} onChange={(event) => void updateLeadStatus(lead.id, event.target.value as LeadStatus, clearSession).then(() => loadLeads())}>{leadStatuses.map((item) => <option key={item} value={item}>{getLeadStatusLabel(item)}</option>)}</select>
                 {lead.phone && <a className="whatsapp-admin-action" href={buildWhatsappUrlForNumber(lead.phone, `Hola ${lead.fullName}, te escribimos de Terrum sobre ${lead.projectName ? `el proyecto ${lead.projectName}` : 'tu solicitud'}.`)} target="_blank" rel="noreferrer"><WhatsAppBrandIcon size={16} /> WhatsApp</a>}
               </div>
             </article>

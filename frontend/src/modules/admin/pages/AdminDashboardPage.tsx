@@ -7,18 +7,18 @@ import type { AdminDashboard } from '../../shared/types/domain';
 import { FeedbackState } from '../../shared/components/FeedbackState';
 
 export function AdminDashboardPage() {
-  const { token, clearSession } = useAuth();
+  const { clearSession } = useAuth();
   const [dashboard, setDashboard] = useState<AdminDashboard | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    getAdminDashboard(token, clearSession)
+    getAdminDashboard(clearSession)
       .then((dashboardData) => {
         setDashboard(dashboardData);
         setError(null);
       })
       .catch(() => setError('No fue posible cargar los indicadores administrativos.'));
-  }, [clearSession, token]);
+  }, [clearSession]);
 
   return (
     <>

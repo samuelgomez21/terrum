@@ -4,6 +4,7 @@ import { AdminSidebar } from '../components/AdminSidebar';
 import { AdminTopbar } from '../components/AdminTopbar';
 import { useAuth } from '../../shared/auth/authContext';
 import { setPageMetadata } from '../../shared/utils/seo';
+import { logout } from '../api/authApi';
 
 export function AdminLayout() {
   const [darkMode, setDarkMode] = useState(() => localStorage.getItem('terrum_theme') === 'dark');
@@ -18,7 +19,12 @@ export function AdminLayout() {
     localStorage.setItem('terrum_theme', darkMode ? 'dark' : 'light');
   }, [darkMode]);
 
-  function handleLogout() {
+  async function handleLogout() {
+    try {
+      await logout(clearSession);
+    } catch {
+      // Si la sesión ya no existe, el frontend queda anónimo igual.
+    }
     clearSession();
     navigate('/admin/login', { replace: true });
   }

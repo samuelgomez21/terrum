@@ -21,6 +21,8 @@ terrum:
     admin-email: ${ADMIN_EMAIL:superadmin@terrum.local}
     admin-password: ${ADMIN_PASSWORD:}
     allowed-origins: ${ALLOWED_ORIGINS:http://localhost:5173,http://localhost:8081}
+    admin-session-cookie:
+      secure: ${TERRUM_ADMIN_SESSION_COOKIE_SECURE:false}
   dev-admin:
     bootstrap:
       enabled: ${DEV_ADMIN_BOOTSTRAP_ENABLED:false}

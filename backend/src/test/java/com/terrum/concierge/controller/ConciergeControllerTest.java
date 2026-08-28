@@ -57,7 +57,7 @@ class ConciergeControllerTest {
     }
 
     @Test
-    void shouldWorkWithoutJwtAndReturnRealResults() throws Exception {
+    void shouldWorkWithoutJwtAndWithoutCsrfAndReturnRealResults() throws Exception {
         mockMvc.perform(post("/api/v1/public/concierge/messages")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -92,6 +92,7 @@ class ConciergeControllerTest {
     @Test
     void shouldMergeLocationAreaAndBudgetAcrossMessages() throws Exception {
         mockMvc.perform(post("/api/v1/public/concierge/messages")
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -109,6 +110,7 @@ class ConciergeControllerTest {
                 .andExpect(jsonPath("$.zeroResults").value(false));
 
         mockMvc.perform(post("/api/v1/public/concierge/messages")
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -127,6 +129,7 @@ class ConciergeControllerTest {
                 .andExpect(jsonPath("$.zeroResults").value(false));
 
         mockMvc.perform(post("/api/v1/public/concierge/messages")
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -148,6 +151,7 @@ class ConciergeControllerTest {
     @Test
     void shouldUpdateBudgetWithoutLosingOtherCriteria() throws Exception {
         mockMvc.perform(post("/api/v1/public/concierge/messages")
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -168,6 +172,7 @@ class ConciergeControllerTest {
     @Test
     void shouldFilterByTopographyInContext() throws Exception {
         mockMvc.perform(post("/api/v1/public/concierge/messages")
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -189,6 +194,7 @@ class ConciergeControllerTest {
     @Test
     void shouldSearchAfterTopographyCompletesGuidedCriteria() throws Exception {
         mockMvc.perform(post("/api/v1/public/concierge/messages")
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -211,6 +217,7 @@ class ConciergeControllerTest {
     @Test
     void shouldSearchDirectlyWithPartialCriteria() throws Exception {
         mockMvc.perform(post("/api/v1/public/concierge/messages")
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -229,6 +236,7 @@ class ConciergeControllerTest {
     @Test
     void shouldSearchNowWithPartialContext() throws Exception {
         mockMvc.perform(post("/api/v1/public/concierge/messages")
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -247,6 +255,7 @@ class ConciergeControllerTest {
     @Test
     void shouldClearTopographyAndSearchWithRemainingContext() throws Exception {
         mockMvc.perform(post("/api/v1/public/concierge/messages")
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -266,6 +275,7 @@ class ConciergeControllerTest {
     @Test
     void shouldKeepContextWhenSearchingCheaper() throws Exception {
         mockMvc.perform(post("/api/v1/public/concierge/messages")
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -287,6 +297,7 @@ class ConciergeControllerTest {
     @Test
     void shouldStartNewSearchWithoutPreviousContext() throws Exception {
         mockMvc.perform(post("/api/v1/public/concierge/messages")
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -309,6 +320,7 @@ class ConciergeControllerTest {
     @Test
     void shouldReturnHonestZeroResultsAndSearchActions() throws Exception {
         mockMvc.perform(post("/api/v1/public/concierge/messages")
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -328,6 +340,7 @@ class ConciergeControllerTest {
     @Test
     void shouldKeepContextIsolatedWhenFrontendSendsDifferentContext() throws Exception {
         mockMvc.perform(post("/api/v1/public/concierge/messages")
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -342,6 +355,7 @@ class ConciergeControllerTest {
                 .andExpect(jsonPath("$.intent.location").value("armenia"));
 
         mockMvc.perform(post("/api/v1/public/concierge/messages")
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -359,6 +373,7 @@ class ConciergeControllerTest {
     @Test
     void shouldRejectBlankMessage() throws Exception {
         mockMvc.perform(post("/api/v1/public/concierge/messages")
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"message\":\"   \",\"page\":0,\"size\":6}"))
                 .andExpect(status().isBadRequest());
@@ -369,6 +384,7 @@ class ConciergeControllerTest {
         String message = "a".repeat(501);
 
         mockMvc.perform(post("/api/v1/public/concierge/messages")
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"message\":\"" + message + "\",\"page\":0,\"size\":6}"))
                 .andExpect(status().isBadRequest());
@@ -377,6 +393,7 @@ class ConciergeControllerTest {
     @Test
     void shouldRejectSizeGreaterThanTwelve() throws Exception {
         mockMvc.perform(post("/api/v1/public/concierge/messages")
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"message\":\"lotes en Quimbaya\",\"page\":0,\"size\":13}"))
                 .andExpect(status().isBadRequest());
@@ -386,6 +403,7 @@ class ConciergeControllerTest {
     @Test
     void shouldAllowPageTwentyRejectPageGreaterThanTwentyAndInvalidNestedIntentRange() throws Exception {
         mockMvc.perform(post("/api/v1/public/concierge/messages")
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"message":"lotes en Quimbaya","page":20,"size":6}
@@ -394,6 +412,7 @@ class ConciergeControllerTest {
                 .andExpect(jsonPath("$.page.page").value(20));
 
         mockMvc.perform(post("/api/v1/public/concierge/messages")
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"message":"lotes en Quimbaya","page":21,"size":6}
@@ -401,6 +420,7 @@ class ConciergeControllerTest {
                 .andExpect(status().isBadRequest());
 
         mockMvc.perform(post("/api/v1/public/concierge/messages")
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -416,6 +436,7 @@ class ConciergeControllerTest {
     @Test
     void shouldRejectHugeNumericIntentValues() throws Exception {
         mockMvc.perform(post("/api/v1/public/concierge/messages")
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -433,6 +454,7 @@ class ConciergeControllerTest {
         String sessionId = "session-rate-p1";
         for (int i = 0; i < 10; i++) {
             mockMvc.perform(post("/api/v1/public/concierge/messages")
+                            .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
                             .with(request -> { request.setRemoteAddr("10.40.0.10"); return request; })
                             .contentType(MediaType.APPLICATION_JSON)
                             .content("""
@@ -442,6 +464,7 @@ class ConciergeControllerTest {
         }
 
         mockMvc.perform(post("/api/v1/public/concierge/messages")
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
                         .with(request -> { request.setRemoteAddr("10.40.0.10"); return request; })
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""

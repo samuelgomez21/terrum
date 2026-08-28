@@ -8,6 +8,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.terrum.auth.security.JwtService;
+import com.terrum.users.entity.UserAccount;
+import com.terrum.users.repository.UserAccountRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -25,16 +28,19 @@ class LeadControllerTest {
 
     @Autowired MockMvc mockMvc;
     @Autowired ObjectMapper objectMapper;
+    @Autowired JwtService jwtService;
+    @Autowired UserAccountRepository userAccountRepository;
 
     @Test
     void shouldCreateLeadWithoutLoginAndIgnoreClientStatus() throws Exception {
         mockMvc.perform(post("/api/v1/public/leads")
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"fullName\":\"Cliente P1C\",\"phone\":\"3001234567\",\"email\":\"cliente@example.com\",\"message\":\"Me interesa\",\"status\":\"DISCARDED\"}"))
                 .andExpect(status().isCreated());
 
         String token = loginAndGetToken();
-        mockMvc.perform(get("/api/v1/admin/leads").header("Authorization", "Bearer " + token).param("search", "Cliente P1C"))
+        mockMvc.perform(get("/api/v1/admin/leads").cookie(new jakarta.servlet.http.Cookie("terrum_admin_session", token)).param("search", "Cliente P1C"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].status").value("NEW"));
     }
@@ -52,11 +58,11 @@ class LeadControllerTest {
         mockMvc.perform(post("/api/v1/public/leads").contentType(MediaType.APPLICATION_JSON).content("{\"fullName\":\"Lead Estado P1C\",\"phone\":\"3007654321\"}"))
                 .andExpect(status().isCreated());
         String token = loginAndGetToken();
-        String response = mockMvc.perform(get("/api/v1/admin/leads").header("Authorization", "Bearer " + token).param("search", "Lead Estado P1C").param("page", "0").param("size", "1"))
+        String response = mockMvc.perform(get("/api/v1/admin/leads").cookie(new jakarta.servlet.http.Cookie("terrum_admin_session", token)).param("search", "Lead Estado P1C").param("page", "0").param("size", "1"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.size").value(1)).andReturn().getResponse().getContentAsString();
         Long leadId = objectMapper.readTree(response).get("content").get(0).get("id").asLong();
 
-        mockMvc.perform(patch("/api/v1/admin/leads/{id}/status", leadId).header("Authorization", "Bearer " + token).contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"CONTACTED\"}"))
+        mockMvc.perform(patch("/api/v1/admin/leads/{id}/status", leadId).with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).cookie(new jakarta.servlet.http.Cookie("terrum_admin_session", token)).contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"CONTACTED\"}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("CONTACTED"));
     }
 
@@ -66,6 +72,7 @@ class LeadControllerTest {
         Long projectId = createProject(token, "Lead Proyecto Valido P1C", "LPV-01").get("id").asLong();
 
         mockMvc.perform(post("/api/v1/public/leads")
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"fullName":"Lead Proyecto Valido","phone":"3001112233","projectId":%d}
@@ -73,7 +80,7 @@ class LeadControllerTest {
                 .andExpect(status().isCreated());
 
         mockMvc.perform(get("/api/v1/admin/leads")
-                        .header("Authorization", "Bearer " + token)
+                        .cookie(new jakarta.servlet.http.Cookie("terrum_admin_session", token))
                         .param("search", "Lead Proyecto Valido"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].projectId").value(projectId))
@@ -89,6 +96,7 @@ class LeadControllerTest {
         Long lotId = project.get("lots").get(0).get("id").asLong();
 
         mockMvc.perform(post("/api/v1/public/leads")
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"fullName":"Lead Lote Valido","phone":"3002223344","projectId":%d,"lotId":%d,"status":"DISCARDED"}
@@ -96,7 +104,7 @@ class LeadControllerTest {
                 .andExpect(status().isCreated());
 
         mockMvc.perform(get("/api/v1/admin/leads")
-                        .header("Authorization", "Bearer " + token)
+                        .cookie(new jakarta.servlet.http.Cookie("terrum_admin_session", token))
                         .param("search", "Lead Lote Valido"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].projectId").value(projectId))
@@ -111,6 +119,7 @@ class LeadControllerTest {
         Long otherLotId = createProject(token, "Lead Otro Proyecto P1C", "LOP-01").get("lots").get(0).get("id").asLong();
 
         mockMvc.perform(post("/api/v1/public/leads")
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"fullName":"Lead Incoherente No Persistir","phone":"3003334455","projectId":%d,"lotId":%d}
@@ -118,7 +127,7 @@ class LeadControllerTest {
                 .andExpect(status().isBadRequest());
 
         mockMvc.perform(get("/api/v1/admin/leads")
-                        .header("Authorization", "Bearer " + token)
+                        .cookie(new jakarta.servlet.http.Cookie("terrum_admin_session", token))
                         .param("search", "Lead Incoherente No Persistir"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalElements").value(0));
@@ -127,11 +136,13 @@ class LeadControllerTest {
     @Test
     void shouldRejectLeadWithInvalidProjectIdOrLotId() throws Exception {
         mockMvc.perform(post("/api/v1/public/leads")
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"fullName\":\"Lead Proyecto Inexistente\",\"phone\":\"3004445566\",\"projectId\":999999}"))
                 .andExpect(status().isBadRequest());
 
         mockMvc.perform(post("/api/v1/public/leads")
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"fullName\":\"Lead Lote Inexistente\",\"phone\":\"3005556677\",\"lotId\":999999}"))
                 .andExpect(status().isBadRequest());
@@ -146,6 +157,7 @@ class LeadControllerTest {
         Long lotId = project.get("lots").get(0).get("id").asLong();
 
         mockMvc.perform(post("/api/v1/public/leads")
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"fullName":"Lead No Publicado","phone":"3009001001","projectId":%d}
@@ -154,6 +166,7 @@ class LeadControllerTest {
                 .andExpect(jsonPath("$.messages[0]").value("Referencia publica no valida"));
 
         mockMvc.perform(post("/api/v1/public/leads")
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"fullName":"Lead Lote No Publicado","phone":"3009001002","lotId":%d}
@@ -165,6 +178,7 @@ class LeadControllerTest {
     @Test
     void shouldIgnoreClientControlledSourceAndPersistPublicLeadAsWeb() throws Exception {
         mockMvc.perform(post("/api/v1/public/leads")
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
                         .with(request -> { request.setRemoteAddr("10.30.0.11"); return request; })
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -174,7 +188,7 @@ class LeadControllerTest {
 
         String token = loginAndGetToken();
         mockMvc.perform(get("/api/v1/admin/leads")
-                        .header("Authorization", "Bearer " + token)
+                        .cookie(new jakarta.servlet.http.Cookie("terrum_admin_session", token))
                         .param("search", "Lead Intento Source Concierge"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].source").value("WEB"));
@@ -186,6 +200,7 @@ class LeadControllerTest {
         for (int i = 0; i < 3; i++) {
             int index = i;
             mockMvc.perform(post("/api/v1/public/leads")
+                            .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
                             .with(request -> { request.setRemoteAddr("10.30.1." + index); return request; })
                             .contentType(MediaType.APPLICATION_JSON)
                             .content("""
@@ -195,6 +210,7 @@ class LeadControllerTest {
         }
 
         mockMvc.perform(post("/api/v1/public/leads")
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
                         .with(request -> { request.setRemoteAddr("10.30.1.99"); return request; })
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -209,6 +225,7 @@ class LeadControllerTest {
         String ip = "10.30.2.10";
         for (int i = 0; i < 5; i++) {
             mockMvc.perform(post("/api/v1/public/leads")
+                            .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
                             .with(request -> { request.setRemoteAddr(ip); return request; })
                             .contentType(MediaType.APPLICATION_JSON)
                             .content("""
@@ -218,6 +235,7 @@ class LeadControllerTest {
         }
 
         mockMvc.perform(post("/api/v1/public/leads")
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
                         .with(request -> { request.setRemoteAddr(ip); return request; })
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -227,10 +245,12 @@ class LeadControllerTest {
                 .andExpect(header().exists(org.springframework.http.HttpHeaders.RETRY_AFTER));
     }
 
-    private String loginAndGetToken() throws Exception {
-        String response = mockMvc.perform(post("/api/v1/auth/login").with(request -> { request.setRemoteAddr("10.20.0.5"); return request; }).contentType(MediaType.APPLICATION_JSON).content("{\"email\":\"superadmin@terrum.local\",\"password\":\"SuperAdmin123*\"}"))
-                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-        return objectMapper.readTree(response).get("accessToken").asText();
+    private String loginAndGetToken() {
+        UserAccount user = userAccountRepository.findByEmailIgnoreCase("superadmin@terrum.local").orElseThrow();
+        return jwtService.generateToken(new org.springframework.security.core.userdetails.User(
+                user.getEmail(), user.getPasswordHash(), user.isEnabled(), true, true, true,
+                java.util.List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_" + user.getRole().name()))
+        ), user.getTokenVersion());
     }
 
     private com.fasterxml.jackson.databind.JsonNode createProject(String token, String name, String lotCode) throws Exception {
@@ -239,7 +259,8 @@ class LeadControllerTest {
 
     private com.fasterxml.jackson.databind.JsonNode createProject(String token, String name, String lotCode, boolean published) throws Exception {
         String response = mockMvc.perform(post("/api/v1/admin/projects")
-                        .header("Authorization", "Bearer " + token)
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
+                        .cookie(new jakarta.servlet.http.Cookie("terrum_admin_session", token))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"name":"%s","location":"Armenia, Quindio","description":"Proyecto para validar leads P1C.","status":"ACTIVE","startingPrice":100000000,"areaRange":"1000 m2 - 1500 m2","published":%s,"lots":[{"code":"%s","areaSquareMeters":1000,"price":100000000,"status":"AVAILABLE"}]}

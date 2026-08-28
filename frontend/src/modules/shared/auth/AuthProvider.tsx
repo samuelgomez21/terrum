@@ -1,41 +1,46 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { UserRole } from '../types/domain';
-import { isValidUserRole } from '../utils/formatters';
+import { getMe } from '../../admin/api/authApi';
 import { AuthContext, type AuthContextValue } from './authContext';
 
 const TOKEN_KEY = 'terrum_access_token';
 const ROLE_KEY = 'terrum_user_role';
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [token, setToken] = useState(() => localStorage.getItem(TOKEN_KEY) ?? '');
-  const [role, setRole] = useState<UserRole | ''>(() => {
-    const savedRole = localStorage.getItem(ROLE_KEY) ?? '';
-    return isValidUserRole(savedRole) ? savedRole : '';
-  });
+  const [role, setRole] = useState<UserRole | ''>('');
+  const [isHydrating, setIsHydrating] = useState(true);
+
+  const clearLegacyAuthStorage = useCallback(() => {
+    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(ROLE_KEY);
+  }, []);
+
+  const clearSession = useCallback(() => {
+    clearLegacyAuthStorage();
+    setRole('');
+  }, [clearLegacyAuthStorage]);
+
+  const refreshSession = useCallback(async () => {
+    const me = await getMe(clearSession);
+    setRole(me.role);
+  }, [clearSession]);
+
+  useEffect(() => {
+    clearLegacyAuthStorage();
+    // Hydration depende de la cookie HttpOnly; se resuelve async contra /admin/me.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void refreshSession()
+      .catch(() => setRole(''))
+      .finally(() => setIsHydrating(false));
+  }, [clearLegacyAuthStorage, refreshSession]);
 
   const value = useMemo<AuthContextValue>(() => ({
-    token,
     role,
-    isAuthenticated: Boolean(token),
-    saveSession(nextToken, nextRole) {
-      localStorage.setItem(TOKEN_KEY, nextToken);
-      setToken(nextToken);
-
-      if (isValidUserRole(nextRole)) {
-        localStorage.setItem(ROLE_KEY, nextRole);
-        setRole(nextRole);
-      } else {
-        localStorage.removeItem(ROLE_KEY);
-        setRole('');
-      }
-    },
-    clearSession() {
-      localStorage.removeItem(TOKEN_KEY);
-      localStorage.removeItem(ROLE_KEY);
-      setToken('');
-      setRole('');
-    },
-  }), [role, token]);
+    isAuthenticated: Boolean(role),
+    isHydrating,
+    refreshSession,
+    clearSession,
+  }), [clearSession, isHydrating, refreshSession, role]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

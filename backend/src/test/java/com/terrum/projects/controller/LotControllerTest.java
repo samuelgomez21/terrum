@@ -9,6 +9,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.terrum.auth.security.JwtService;
+import com.terrum.users.entity.UserAccount;
+import com.terrum.users.repository.UserAccountRepository;
 import com.terrum.projects.entity.Lot;
 import com.terrum.projects.entity.LotStatus;
 import com.terrum.projects.entity.Project;
@@ -33,6 +36,8 @@ class LotControllerTest {
 
     @Autowired MockMvc mockMvc;
     @Autowired ObjectMapper objectMapper;
+    @Autowired JwtService jwtService;
+    @Autowired UserAccountRepository userAccountRepository;
     @Autowired ProjectRepository projectRepository;
 
     @BeforeEach
@@ -90,7 +95,8 @@ class LotControllerTest {
         Long projectId = objectMapper.readTree(createProject(token, "Proyecto Admin Lotes", "PAL-01", true).andReturn().getResponse().getContentAsString()).get("id").asLong();
 
         String created = mockMvc.perform(post("/api/v1/admin/projects/{projectId}/lots", projectId)
-                        .header("Authorization", "Bearer " + token)
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
+                        .cookie(new jakarta.servlet.http.Cookie("terrum_admin_session", token))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"code\":\"PAL-02\",\"areaSquareMeters\":1300,\"price\":120000000,\"status\":\"AVAILABLE\"}"))
                 .andExpect(status().isCreated())
@@ -99,20 +105,23 @@ class LotControllerTest {
         Long lotId = objectMapper.readTree(created).get("id").asLong();
 
         mockMvc.perform(post("/api/v1/admin/projects/{projectId}/lots", projectId)
-                        .header("Authorization", "Bearer " + token)
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
+                        .cookie(new jakarta.servlet.http.Cookie("terrum_admin_session", token))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"code\":\"PAL-02\",\"areaSquareMeters\":1400,\"price\":130000000,\"status\":\"AVAILABLE\"}"))
                 .andExpect(status().isBadRequest());
 
         mockMvc.perform(put("/api/v1/admin/lots/{lotId}", lotId)
-                        .header("Authorization", "Bearer " + token)
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
+                        .cookie(new jakarta.servlet.http.Cookie("terrum_admin_session", token))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"code\":\"PAL-03\",\"areaSquareMeters\":1400,\"price\":130000000,\"status\":\"AVAILABLE\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value("PAL-03"));
 
         mockMvc.perform(patch("/api/v1/admin/lots/{lotId}/status", lotId)
-                        .header("Authorization", "Bearer " + token)
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
+                        .cookie(new jakarta.servlet.http.Cookie("terrum_admin_session", token))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"status\":\"SOLD\"}"))
                 .andExpect(status().isOk())
@@ -124,7 +133,8 @@ class LotControllerTest {
         String token = loginAndGetToken();
         Long projectId = objectMapper.readTree(createProject(token, "Proyecto Borra Lote", "PBL-01", true).andReturn().getResponse().getContentAsString()).get("id").asLong();
         String created = mockMvc.perform(post("/api/v1/admin/projects/{projectId}/lots", projectId)
-                        .header("Authorization", "Bearer " + token)
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
+                        .cookie(new jakarta.servlet.http.Cookie("terrum_admin_session", token))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"code\":\"PBL-02\",\"areaSquareMeters\":1300,\"price\":120000000,\"status\":\"AVAILABLE\"}"))
                 .andExpect(status().isCreated())
@@ -134,10 +144,10 @@ class LotControllerTest {
         mockMvc.perform(delete("/api/v1/admin/lots/{lotId}", lotId))
                 .andExpect(status().isUnauthorized());
 
-        mockMvc.perform(delete("/api/v1/admin/lots/{lotId}", lotId).header("Authorization", "Bearer " + token))
+        mockMvc.perform(delete("/api/v1/admin/lots/{lotId}", lotId).with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).cookie(new jakarta.servlet.http.Cookie("terrum_admin_session", token)))
                 .andExpect(status().isNoContent());
 
-        mockMvc.perform(get("/api/v1/admin/projects/{projectId}/lots", projectId).header("Authorization", "Bearer " + token))
+        mockMvc.perform(get("/api/v1/admin/projects/{projectId}/lots", projectId).cookie(new jakarta.servlet.http.Cookie("terrum_admin_session", token)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalElements").value(1));
     }
@@ -151,22 +161,23 @@ class LotControllerTest {
         Long lotId = objectMapper.readTree(projectResponse).get("lots").get(0).get("id").asLong();
 
         mockMvc.perform(post("/api/v1/public/leads")
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"fullName":"Cliente Historico","phone":"3001234567","projectId":%d,"lotId":%d}
                                 """.formatted(projectId, lotId)))
                 .andExpect(status().isCreated());
 
-        mockMvc.perform(delete("/api/v1/admin/lots/{lotId}", lotId).header("Authorization", "Bearer " + token))
+        mockMvc.perform(delete("/api/v1/admin/lots/{lotId}", lotId).with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()).cookie(new jakarta.servlet.http.Cookie("terrum_admin_session", token)))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.messages[0]").value("El lote no puede eliminarse porque tiene contactos asociados"));
 
-        mockMvc.perform(get("/api/v1/admin/projects/{projectId}/lots", projectId).header("Authorization", "Bearer " + token))
+        mockMvc.perform(get("/api/v1/admin/projects/{projectId}/lots", projectId).cookie(new jakarta.servlet.http.Cookie("terrum_admin_session", token)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalElements").value(1));
 
         mockMvc.perform(get("/api/v1/admin/leads")
-                        .header("Authorization", "Bearer " + token)
+                        .cookie(new jakarta.servlet.http.Cookie("terrum_admin_session", token))
                         .param("search", "Cliente Historico"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalElements").value(1))
@@ -179,7 +190,8 @@ class LotControllerTest {
         Long projectId = objectMapper.readTree(createProject(token, "Proyecto Multi Lote", "PML-01", true).andReturn().getResponse().getContentAsString()).get("id").asLong();
 
         mockMvc.perform(post("/api/v1/admin/projects/{projectId}/lots", projectId)
-                        .header("Authorization", "Bearer " + token)
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
+                        .cookie(new jakarta.servlet.http.Cookie("terrum_admin_session", token))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"code\":\"PML-02\",\"areaSquareMeters\":1350,\"price\":125000000,\"status\":\"AVAILABLE\",\"topography\":\"ondulada\",\"commercialNote\":\"Vista al valle\"}"))
                 .andExpect(status().isCreated())
@@ -187,7 +199,7 @@ class LotControllerTest {
                 .andExpect(jsonPath("$.commercialNote").value("Vista al valle"));
 
         mockMvc.perform(get("/api/v1/admin/projects/{projectId}/lots", projectId)
-                        .header("Authorization", "Bearer " + token))
+                        .cookie(new jakarta.servlet.http.Cookie("terrum_admin_session", token)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalElements").value(2));
     }
@@ -198,7 +210,8 @@ class LotControllerTest {
         Long projectId = objectMapper.readTree(createProject(token, "Proyecto Codigo Duplicado", "PCD-01", true).andReturn().getResponse().getContentAsString()).get("id").asLong();
 
         mockMvc.perform(post("/api/v1/admin/projects/{projectId}/lots", projectId)
-                        .header("Authorization", "Bearer " + token)
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
+                        .cookie(new jakarta.servlet.http.Cookie("terrum_admin_session", token))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"code\":\"pcd-01\",\"areaSquareMeters\":1400,\"price\":130000000,\"status\":\"AVAILABLE\"}"))
                 .andExpect(status().isBadRequest());
@@ -206,7 +219,8 @@ class LotControllerTest {
 
     private org.springframework.test.web.servlet.ResultActions createProject(String token, String name, String lotCode, boolean published) throws Exception {
         return mockMvc.perform(post("/api/v1/admin/projects")
-                .header("Authorization", "Bearer " + token)
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
+                .cookie(new jakarta.servlet.http.Cookie("terrum_admin_session", token))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                         {"name":"%s","location":"Armenia, Quindio","description":"Proyecto de prueba P1C.","status":"ACTIVE","startingPrice":100000000,"areaRange":"1000 m2 - 1500 m2","published":%s,"lots":[{"code":"%s","areaSquareMeters":1000,"price":100000000,"status":"AVAILABLE"}]}
@@ -214,9 +228,11 @@ class LotControllerTest {
                 .andExpect(status().isCreated());
     }
 
-    private String loginAndGetToken() throws Exception {
-        String response = mockMvc.perform(post("/api/v1/auth/login").with(request -> { request.setRemoteAddr("10.20.0.4"); return request; }).contentType(MediaType.APPLICATION_JSON).content("{\"email\":\"superadmin@terrum.local\",\"password\":\"SuperAdmin123*\"}"))
-                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-        return objectMapper.readTree(response).get("accessToken").asText();
+    private String loginAndGetToken() {
+        UserAccount user = userAccountRepository.findByEmailIgnoreCase("superadmin@terrum.local").orElseThrow();
+        return jwtService.generateToken(new org.springframework.security.core.userdetails.User(
+                user.getEmail(), user.getPasswordHash(), user.isEnabled(), true, true, true,
+                java.util.List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_" + user.getRole().name()))
+        ), user.getTokenVersion());
     }
 }
