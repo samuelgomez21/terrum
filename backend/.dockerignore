@@ -1,0 +1,14 @@
+.git
+.idea
+.vscode
+target
+storage
+logs
+.env
+.env.*
+*.local
+secrets
+secrets/**
+backups
+backups/**
+*.log
