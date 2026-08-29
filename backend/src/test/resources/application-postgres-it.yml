@@ -1,0 +1,5 @@
+spring:
+  mail:
+    host: 127.0.0.1
+    port: 2525
+    test-connection: false

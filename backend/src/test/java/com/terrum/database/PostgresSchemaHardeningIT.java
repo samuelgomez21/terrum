@@ -13,14 +13,22 @@ import com.terrum.projects.repository.LotRepository;
 import com.terrum.projects.repository.ProjectDocumentRepository;
 import com.terrum.projects.repository.ProjectRepository;
 import com.terrum.users.repository.UserAccountRepository;
+import java.sql.Connection;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.UUID;
+import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.flywaydb.core.Flyway;
 
 class PostgresSchemaHardeningIT extends AbstractPostgresIntegrationTest {
 
+    @Autowired private DataSource dataSource;
+    @Autowired private Flyway flyway;
     @Autowired private ProjectRepository projectRepository;
     @Autowired private LotRepository lotRepository;
     @Autowired private LeadRepository leadRepository;
@@ -28,7 +36,18 @@ class PostgresSchemaHardeningIT extends AbstractPostgresIntegrationTest {
     @Autowired private ProjectDocumentRepository projectDocumentRepository;
 
     @Test
-    void shouldApplyFlywayV1ToV9AndStartWithHibernateValidate() {
+    void shouldUseRealPostgresDatasourceFromTestcontainers() throws Exception {
+        try (Connection connection = dataSource.getConnection()) {
+            assertThat(connection.getMetaData().getDatabaseProductName()).isEqualTo("PostgreSQL");
+            assertThat(connection.getMetaData().getURL()).contains("jdbc:postgresql://");
+            assertThat(connection.getCatalog()).isEqualTo("terrum_it");
+        }
+    }
+
+    @Test
+    void shouldApplyFlywayV1ToV11AndStartWithHibernateValidate() {
+        assertThatCode(() -> flyway.validate()).doesNotThrowAnyException();
+
         List<String> versions = jdbcTemplate.queryForList("""
                 select version
                 from flyway_schema_history
@@ -36,7 +55,7 @@ class PostgresSchemaHardeningIT extends AbstractPostgresIntegrationTest {
                 order by installed_rank
                 """, String.class);
 
-        assertThat(versions).containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9");
+        assertThat(versions).containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11");
     }
 
     @Test
@@ -126,6 +145,61 @@ class PostgresSchemaHardeningIT extends AbstractPostgresIntegrationTest {
         assertForeignKey("leads", "project_id");
         assertForeignKey("leads", "lot_id");
         assertForeignKey("project_documents", "project_id");
+        assertForeignKey("two_factor_challenges", "user_id");
+        assertForeignKey("password_reset_tokens", "user_id");
+        assertForeignKey("user_invitations", "user_id");
+    }
+
+    @Test
+    void shouldPreserveTimestampInstantForBogotaOffsetInPostgres() {
+        OffsetDateTime bogotaTime = OffsetDateTime.of(2026, 8, 29, 9, 30, 0, 0, ZoneOffset.ofHours(-5));
+
+        Long id = jdbcTemplate.queryForObject("""
+                insert into users (full_name, email, password_hash, role, enabled, created_at, updated_at, credentials_changed_at, token_version)
+                values ('Usuario Timestamp', 'timestamp-postgres@terrum.test', 'hash', 'VENDEDOR', true, ?, ?, ?, 0)
+                returning id
+                """, Long.class, bogotaTime, bogotaTime, bogotaTime);
+
+        OffsetDateTime stored = jdbcTemplate.queryForObject(
+                "select created_at from users where id = ?", OffsetDateTime.class, id);
+
+        assertThat(stored.toInstant()).isEqualTo(bogotaTime.toInstant());
+    }
+
+    @Test
+    void shouldEnforceIdentityConstraintsAndCascadeDeleteUserRecordsInPostgres() {
+        Long userId = userAccountRepository.saveAndFlush(validUser("identity-owner@terrum.test")).getId();
+        Long inviterId = userAccountRepository.saveAndFlush(validUser("identity-inviter@terrum.test")).getId();
+        UUID challengePublicId = UUID.randomUUID();
+
+        jdbcTemplate.update("""
+                insert into two_factor_challenges (public_id, user_id, code_hash, attempts, max_attempts, expires_at, created_at, last_sent_at, client_ip)
+                values (?, ?, '2fa-hash', 0, 5, now() + interval '10 minutes', now(), now(), '127.0.0.1')
+                """, challengePublicId, userId);
+        jdbcTemplate.update("""
+                insert into password_reset_tokens (user_id, token_hash, expires_at, created_at, requested_ip)
+                values (?, 'reset-token-hash-postgres', now() + interval '10 minutes', now(), '127.0.0.1')
+                """, userId);
+        jdbcTemplate.update("""
+                insert into user_invitations (user_id, token_hash, role, expires_at, created_at, last_sent_at, invited_by_user_id)
+                values (?, 'invitation-token-hash-postgres', 'VENDEDOR', now() + interval '10 minutes', now(), now(), ?)
+                """, userId, inviterId);
+
+        assertThatThrownBy(() -> jdbcTemplate.update("""
+                insert into user_invitations (user_id, token_hash, role, expires_at, created_at, last_sent_at)
+                values (?, 'invalid-role-token-hash-postgres', 'COMPRADOR', now() + interval '10 minutes', now(), now())
+                """, userId)).isInstanceOf(DataIntegrityViolationException.class);
+
+        jdbcTemplate.update("delete from users where id = ?", userId);
+
+        Integer twoFactorCount = jdbcTemplate.queryForObject("select count(*) from two_factor_challenges where user_id = ?", Integer.class, userId);
+        Integer resetCount = jdbcTemplate.queryForObject("select count(*) from password_reset_tokens where user_id = ?", Integer.class, userId);
+        Integer invitationCount = jdbcTemplate.queryForObject("select count(*) from user_invitations where user_id = ?", Integer.class, userId);
+        assertThat(twoFactorCount).isZero();
+        assertThat(resetCount).isZero();
+        assertThat(invitationCount).isZero();
+
+        jdbcTemplate.update("delete from users where id = ?", inviterId);
     }
 
     private void assertForeignKey(String tableName, String columnName) {

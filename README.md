@@ -60,7 +60,7 @@ cd backend
 mvn verify -Ppostgres-it
 ```
 
-Este comando requiere Docker. Levanta automáticamente `postgres:16-alpine` con Testcontainers, aplica Flyway desde V1 hasta V9 y valida el schema con Hibernate `ddl-auto=validate`. En un CI futuro, `mvn test` y `mvn verify -Ppostgres-it` deben ser obligatorios antes de merge o release.
+Este comando requiere Docker. Levanta automáticamente `postgres:16-alpine` con Testcontainers, aplica Flyway desde cero usando las migraciones reales, valida con Flyway y confirma el schema con Hibernate `ddl-auto=validate`. El correo SMTP no es una dependencia externa de este gate: el perfil `postgres-it` usa configuración dummy de test y no realiza conexión real. En un CI futuro, `mvn test` y `mvn verify -Ppostgres-it` deben ser obligatorios antes de merge o release.
 
 Frontend:
 
