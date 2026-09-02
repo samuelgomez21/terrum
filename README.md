@@ -157,6 +157,10 @@ Servicios:
 - Panel administrativo local: `http://localhost:5173/admin`
 - PostgreSQL desde el host/WSL: `localhost:5433` → contenedor `5432`
 
+## Backup y restore
+
+La guía operativa de backup, restore y drill aislado está en [`docs/backup-restore.md`](docs/backup-restore.md). Cubre PostgreSQL con `pg_dump -Fc`, media local persistida en volumen, manifest con SHA-256 y guardrails para no restaurar accidentalmente sobre DEV/PROD.
+
 ## Usuario administrador local
 
 El backend crea automáticamente un usuario administrador si no existe.

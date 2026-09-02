@@ -27,3 +27,10 @@ Thumbs.db
 # Local media storage
 /storage/
 /backend/storage/
+
+# Local backup artifacts: dumps, media archives and manifests contain business data.
+/backups/
+/backups/*.dump
+/backups/*.sql
+/backups/*.tar.gz
+/backups/*.manifest
