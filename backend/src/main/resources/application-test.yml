@@ -9,6 +9,9 @@ spring:
       ddl-auto: validate
   flyway:
     enabled: true
+  mail:
+    host: localhost
+    port: 1025
 
 terrum:
   security:
@@ -17,3 +20,7 @@ terrum:
     admin-email: superadmin@terrum.local
     admin-password: SuperAdmin123*
     allowed-origins: http://localhost
+    trust-forwarded-headers: false
+    two-factor-enabled: true
+    admin-session-cookie:
+      secure: false

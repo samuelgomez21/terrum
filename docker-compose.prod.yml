@@ -7,15 +7,27 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB is required}
       POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER is required}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
-    ports:
-      - "${POSTGRES_PORT:-5432}:5432"
+    expose:
+      - "5432"
     volumes:
       - postgres_data_prod:/var/lib/postgresql/data
+    networks:
+      - terrum-internal
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
       interval: 10s
       timeout: 5s
       retries: 5
+      start_period: 20s
+    mem_limit: ${POSTGRES_MEM_LIMIT:-768m}
+    mem_reservation: ${POSTGRES_MEM_RESERVATION:-256m}
+    cpus: ${POSTGRES_CPUS:-1.0}
+    pids_limit: ${POSTGRES_PIDS_LIMIT:-256}
+    logging:
+      driver: json-file
+      options:
+        max-size: ${DOCKER_LOG_MAX_SIZE:-10m}
+        max-file: ${DOCKER_LOG_MAX_FILE:-5}
 
   backend:
     build:
@@ -35,8 +47,47 @@ services:
       ADMIN_EMAIL: ${ADMIN_EMAIL:?ADMIN_EMAIL is required}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?ADMIN_PASSWORD is required}
       ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:?ALLOWED_ORIGINS is required}
-    ports:
-      - "${BACKEND_PORT:-8080}:8080"
+      TERRUM_ADMIN_SESSION_COOKIE_SECURE: ${TERRUM_ADMIN_SESSION_COOKIE_SECURE:-true}
+      TERRUM_SECURITY_TRUST_FORWARDED_HEADERS: ${TERRUM_SECURITY_TRUST_FORWARDED_HEADERS:-true}
+      TERRUM_STORAGE_LOCAL_ROOT: ${TERRUM_STORAGE_LOCAL_ROOT:-/app/storage/uploads}
+      TERRUM_STORAGE_PUBLIC_BASE_URL: ${TERRUM_STORAGE_PUBLIC_BASE_URL:-/api/v1/public/media}
+      MAIL_HOST: ${MAIL_HOST:?MAIL_HOST is required}
+      MAIL_PORT: ${MAIL_PORT:?MAIL_PORT is required}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_SMTP_AUTH: ${MAIL_SMTP_AUTH:-true}
+      MAIL_SMTP_STARTTLS_ENABLE: ${MAIL_SMTP_STARTTLS_ENABLE:-true}
+      TERRUM_MAIL_FROM: ${TERRUM_MAIL_FROM:?TERRUM_MAIL_FROM is required}
+      TERRUM_FRONTEND_BASE_URL: ${TERRUM_FRONTEND_BASE_URL:?TERRUM_FRONTEND_BASE_URL is required}
+    expose:
+      - "8080"
+    volumes:
+      - backend_media_prod:/app/storage/uploads
+    networks:
+      - terrum-public
+      - terrum-internal
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/api/v1/health >/dev/null"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 45s
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp:size=128m,mode=1777
+    mem_limit: ${BACKEND_MEM_LIMIT:-1024m}
+    mem_reservation: ${BACKEND_MEM_RESERVATION:-512m}
+    cpus: ${BACKEND_CPUS:-1.0}
+    pids_limit: ${BACKEND_PIDS_LIMIT:-512}
+    logging:
+      driver: json-file
+      options:
+        max-size: ${DOCKER_LOG_MAX_SIZE:-10m}
+        max-file: ${DOCKER_LOG_MAX_FILE:-5}
 
   frontend:
     build:
@@ -45,9 +96,42 @@ services:
     container_name: terrum-frontend-prod
     restart: unless-stopped
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
     ports:
-      - "${FRONTEND_PORT:-80}:80"
+      - "${FRONTEND_PORT:-80}:8080"
+    networks:
+      - terrum-public
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:8080/"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    mem_limit: ${FRONTEND_MEM_LIMIT:-128m}
+    mem_reservation: ${FRONTEND_MEM_RESERVATION:-64m}
+    cpus: ${FRONTEND_CPUS:-0.50}
+    pids_limit: ${FRONTEND_PIDS_LIMIT:-128}
+    logging:
+      driver: json-file
+      options:
+        max-size: ${DOCKER_LOG_MAX_SIZE:-10m}
+        max-file: ${DOCKER_LOG_MAX_FILE:-5}
+
+networks:
+  terrum-public:
+    name: terrum-public-prod
+  terrum-internal:
+    name: terrum-internal-prod
+    internal: true
 
 volumes:
   postgres_data_prod:
+  backend_media_prod:

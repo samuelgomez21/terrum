@@ -27,10 +27,15 @@ public class JwtService {
     }
 
     public String generateToken(UserDetails userDetails) {
+        return generateToken(userDetails, 0);
+    }
+
+    public String generateToken(UserDetails userDetails, int tokenVersion) {
         Instant now = Instant.now();
 
         return Jwts.builder()
                 .subject(userDetails.getUsername())
+                .claim("tokenVersion", tokenVersion)
                 .claim("authorities", userDetails.getAuthorities().stream()
                         .map(Object::toString)
                         .toList())
@@ -47,6 +52,19 @@ public class JwtService {
     public boolean isTokenValid(String token, UserDetails userDetails) {
         String username = extractUsername(token);
         return username.equals(userDetails.getUsername()) && extractClaims(token).getExpiration().after(new Date());
+    }
+
+    public boolean isTokenValid(String token, UserDetails userDetails, int currentTokenVersion) {
+        Claims claims = extractClaims(token);
+        Integer tokenVersion = claims.get("tokenVersion", Integer.class);
+        return claims.getSubject().equals(userDetails.getUsername())
+                && claims.getExpiration().after(new Date())
+                && tokenVersion != null
+                && tokenVersion == currentTokenVersion;
+    }
+
+    public long getExpirationSeconds() {
+        return expirationMinutes * 60;
     }
 
     private Claims extractClaims(String token) {

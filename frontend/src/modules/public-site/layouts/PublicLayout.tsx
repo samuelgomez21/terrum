@@ -1,19 +1,22 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
-import { ArrowUpRight, Menu, Shield, X } from 'lucide-react';
-import { buildWhatsappUrl, publicContactLinks } from '../config/contactLinks';
+import { ArrowUpRight, Heart, Menu, X } from 'lucide-react';
+import { shouldShowInstagramContact, shouldShowWhatsappContact } from '../config/contactLinks';
 import { TerrumBrand } from '../../shared/components/TerrumBrand';
-import { InstagramBrandIcon, WhatsAppBrandIcon } from '../../shared/components/SocialIcons';
+import { getFavorites, onPublicPreferencesChange } from '../utils/publicPreferences';
+import { SocialContactAction } from '../components/SocialContactAction';
 
 const navItems = [
-  { to: '/', label: 'Inicio' },
+  { to: '/', label: 'Encontrar propiedad' },
   { to: '/proyectos', label: 'Proyectos' },
-  { to: '/nosotros', label: 'Nosotros' },
   { to: '/contacto', label: 'Contacto' },
 ];
 
 export function PublicLayout() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [favoritesCount, setFavoritesCount] = useState(() => getFavorites().length);
+
+  useEffect(() => onPublicPreferencesChange(() => setFavoritesCount(getFavorites().length)), []);
 
   return (
     <div className="public-shell">
@@ -39,6 +42,7 @@ export function PublicLayout() {
               {item.label}
             </NavLink>
           ))}
+          {favoritesCount > 0 && <NavLink to="/favoritos" onClick={() => setIsMenuOpen(false)}>Guardados ({favoritesCount})</NavLink>}
         </nav>
       </header>
 
@@ -49,35 +53,38 @@ export function PublicLayout() {
       <footer className="public-footer">
         <div className="footer-brand-block">
           <TerrumBrand context="public-footer" />
-          <p>Proyectos y lotes campestres presentados con claridad, criterio comercial y acompañamiento humano.</p>
+          <strong>Tierra, paisaje e inversión con criterio.</strong>
+          <p>Oportunidades campestres reales, presentadas con claridad para decidir mejor.</p>
         </div>
 
         <div className="footer-navigation-panel">
           <nav className="footer-link-group" aria-label="Enlaces secundarios">
             <span>Explorar</span>
+            <Link to="/">Encontrar propiedad</Link>
             <Link to="/proyectos">Proyectos</Link>
-            <Link to="/nosotros">Nosotros</Link>
             <Link to="/contacto">Contacto</Link>
+            {favoritesCount > 0 && <Link to="/favoritos">Guardados ({favoritesCount})</Link>}
           </nav>
 
-          <nav className="footer-link-group footer-social-group" aria-label="Canales sociales">
-            <span>Canales</span>
-            <a href={buildWhatsappUrl('Hola Terrum, quiero información sobre proyectos campestres.')} target="_blank" rel="noreferrer"><WhatsAppBrandIcon size={16} /> WhatsApp</a>
-            <a href={publicContactLinks.instagramUrl} target="_blank" rel="noreferrer"><InstagramBrandIcon size={16} /> Instagram</a>
-          </nav>
-
-          <Link className="footer-admin-link" to="/admin/login"><Shield size={15} /> Acceso administrativo <ArrowUpRight size={14} /></Link>
+          {(shouldShowWhatsappContact || shouldShowInstagramContact || favoritesCount > 0) && (
+            <nav className="footer-link-group footer-social-group" aria-label="Canales sociales">
+              <span>Contacto / redes</span>
+              <SocialContactAction kind="whatsapp" message="Hola Terrum, quiero información sobre proyectos campestres." className="footer-social-link">WhatsApp</SocialContactAction>
+              <SocialContactAction kind="instagram" className="footer-social-link">Instagram</SocialContactAction>
+              {favoritesCount > 0 && <Link to="/favoritos"><Heart size={16} /> Guardados ({favoritesCount})</Link>}
+            </nav>
+          )}
+        </div>
+        <div className="footer-bottom-line">
+          <span>© Terrum</span>
+          <Link to="/admin/login">Acceso administrativo <ArrowUpRight size={14} /></Link>
         </div>
       </footer>
 
-      <aside className="floating-contact-actions" aria-label="Accesos rápidos de contacto">
-        <a href={publicContactLinks.instagramUrl} target="_blank" rel="noreferrer" aria-label={`Abrir Instagram ${publicContactLinks.instagramLabel}`}>
-          <InstagramBrandIcon size={19} />
-        </a>
-        <a className="floating-whatsapp" href={buildWhatsappUrl('Hola Terrum, quiero conocer proyectos campestres.')} target="_blank" rel="noreferrer" aria-label="Hablar con Terrum por WhatsApp">
-          <WhatsAppBrandIcon size={21} />
-        </a>
-      </aside>
+      {(shouldShowInstagramContact || shouldShowWhatsappContact) && <aside className="floating-contact-actions" aria-label="Accesos rápidos de contacto">
+        <SocialContactAction kind="instagram" className="floating-social-preview">Instagram</SocialContactAction>
+        <SocialContactAction kind="whatsapp" message="Hola Terrum, quiero conocer proyectos campestres." className="floating-social-preview floating-whatsapp">WhatsApp</SocialContactAction>
+      </aside>}
     </div>
   );
 }

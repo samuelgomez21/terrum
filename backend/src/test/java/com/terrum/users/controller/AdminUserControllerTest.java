@@ -55,7 +55,7 @@ class AdminUserControllerTest {
     @Test
     void shouldRejectAccessWithoutToken() throws Exception {
         mockMvc.perform(get("/api/v1/admin/users"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
     }
 
     // ── Invariante: solo SUPER_ADMIN puede crear SUPER_ADMIN ─────────────────
@@ -67,6 +67,7 @@ class AdminUserControllerTest {
                 "Nuevo Superadmin", "nuevo.super@test.com", "Password123*", UserRole.SUPER_ADMIN, true
         );
         mockMvc.perform(post("/api/v1/admin/users")
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isCreated());
@@ -79,6 +80,7 @@ class AdminUserControllerTest {
                 "Escalada", "escalada@test.com", "Password123*", UserRole.SUPER_ADMIN, true
         );
         mockMvc.perform(post("/api/v1/admin/users")
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isForbidden());
@@ -100,6 +102,7 @@ class AdminUserControllerTest {
                 "Escalada Vendedor", "escv@test.com", "Password123*", UserRole.SUPER_ADMIN, true
         );
         mockMvc.perform(post("/api/v1/admin/users")
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isForbidden());
@@ -112,6 +115,7 @@ class AdminUserControllerTest {
                 "Vendedor Valido", "vv_unique@test.com", "Password123*", UserRole.VENDEDOR, true
         );
         mockMvc.perform(post("/api/v1/admin/users")
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isCreated());
@@ -150,4 +154,25 @@ class AdminUserControllerTest {
                 // Ningún elemento de la lista debe tener role == SUPER_ADMIN
                 .andExpect(jsonPath("$.content[?(@.role == 'SUPER_ADMIN')]", hasSize(0)));
     }
+
+    @Test
+    @WithMockUser(roles = "SUPER_ADMIN")
+    void shouldRejectAdminUsersPageOutsideAllowedRangeWithoutClamping() throws Exception {
+        mockMvc.perform(get("/api/v1/admin/users")
+                        .param("page", "1000")
+                        .param("size", "10"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.page").value(1000));
+
+        mockMvc.perform(get("/api/v1/admin/users")
+                        .param("page", "1001")
+                        .param("size", "10"))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(get("/api/v1/admin/users")
+                        .param("page", "-1")
+                        .param("size", "10"))
+                .andExpect(status().isBadRequest());
+    }
+
 }

@@ -16,8 +16,7 @@ public record CreateUserRequest(
         @Size(max = 180, message = "El correo no puede superar 180 caracteres")
         String email,
 
-        @NotBlank(message = "La contrasena es obligatoria")
-        @Size(min = 8, max = 80, message = "La contrasena debe tener entre 8 y 80 caracteres")
+        @Size(max = 80, message = "La contrasena no puede superar 80 caracteres")
         String password,
 
         @NotNull(message = "El rol es obligatorio")
@@ -25,4 +24,7 @@ public record CreateUserRequest(
 
         boolean enabled
 ) {
+    public CreateUserRequest(String fullName, String email, UserRole role, boolean enabled) {
+        this(fullName, email, null, role, enabled);
+    }
 }

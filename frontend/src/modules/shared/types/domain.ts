@@ -158,6 +158,7 @@ export type UserSummary = {
   role: UserRole;
   enabled: boolean;
   createdAt: string;
+  invitationStatus?: string;
 };
 
 export type PageResponse<T> = {
@@ -171,13 +172,62 @@ export type PageResponse<T> = {
 export type CreateUserPayload = {
   fullName: string;
   email: string;
-  password: string;
+  password?: string;
   role: UserRole;
   enabled: boolean;
 };
 
 export type LoginResponse = {
-  tokenType: string;
-  accessToken: string;
-  role: string;
+  requiresTwoFactor: boolean;
+  challengeId: string | null;
+  challengeExpiresAt: string | null;
+};
+
+export type MeResponse = { id: number; fullName: string; email: string; role: UserRole; enabled: boolean };
+
+export type ConciergeIntent = Record<string, unknown> | null;
+
+export type ConciergeFilter = {
+  key: string;
+  label: string;
+  value: string;
+};
+
+export type ConciergeQuickReply = {
+  label: string;
+  message: string;
+};
+
+export type ConciergeResult = {
+  type: string;
+  projectId: number;
+  projectName: string;
+  projectSlug: string;
+  location: string | null;
+  imageUrl: string | null;
+  lotId: number | null;
+  lotCode: string | null;
+  areaSquareMeters: number | null;
+  price: number | null;
+  pricePerSquareMeter: number | null;
+  status: LotStatus | null;
+  topography: string | null;
+  commercialNote: string | null;
+  available: boolean;
+};
+
+export type ConciergeResponse = {
+  sessionId: string;
+  message: string;
+  decision: 'ASK_NEXT' | 'SEARCH' | 'SHOW_RESULTS' | 'REFINE';
+  intent: ConciergeIntent;
+  filters: ConciergeFilter[];
+  nextQuestion: string | null;
+  quickReplies: ConciergeQuickReply[];
+  results: ConciergeResult[];
+  exactMatch: boolean;
+  zeroResults: boolean;
+  fallbackUsed: boolean;
+  suggestions: string[];
+  page: { page: number; size: number; totalElements: number; totalPages: number };
 };

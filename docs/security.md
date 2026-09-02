@@ -34,3 +34,18 @@ Variables importantes:
 - `ADMIN_TERRUM`
 - `VENDEDOR`
 - `COMPRADOR`
+
+
+## IP de cliente y proxies
+
+Configuración visible:
+
+```yaml
+terrum:
+  security:
+    trust-forwarded-headers: false
+```
+
+Por defecto está en `false` para que Terrum use `remoteAddr` y no confíe en headers enviados por el usuario. Solo debe activarse en `true` cuando el backend esté detrás de un reverse proxy o load balancer confiable que sobrescriba `X-Forwarded-For` y `X-Real-IP`.
+
+No expongas el backend directamente a internet confiando en esos headers, porque un cliente podría falsificarlos y afectar controles como rate limiting por IP.

@@ -1,5 +1,4 @@
 type RequestOptions = {
-  token?: string | null;
   onUnauthorized?: () => void;
 };
 
@@ -13,21 +12,26 @@ export class ApiError extends Error {
   }
 }
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080/api/v1';
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? (import.meta.env.DEV ? 'http://localhost:8080/api/v1' : '/api/v1');
 
 export async function apiRequest<T>(path: string, init: RequestInit = {}, options: RequestOptions = {}): Promise<T> {
   const headers = new Headers(init.headers);
+  const method = (init.method ?? 'GET').toUpperCase();
 
   if (init.body && !(init.body instanceof FormData) && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
   }
 
-  if (options.token) {
-    headers.set('Authorization', `Bearer ${options.token}`);
+  if (isMutatingMethod(method) && !headers.has('X-XSRF-TOKEN')) {
+    const csrfToken = readCookie('XSRF-TOKEN');
+    if (csrfToken) {
+      headers.set('X-XSRF-TOKEN', csrfToken);
+    }
   }
 
   const response = await fetch(`${API_BASE_URL}${path}`, {
     ...init,
+    credentials: 'include',
     headers,
   });
 
@@ -44,6 +48,19 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}, option
   }
 
   return response.json() as Promise<T>;
+}
+
+function isMutatingMethod(method: string) {
+  return method === 'POST' || method === 'PUT' || method === 'PATCH' || method === 'DELETE';
+}
+
+function readCookie(name: string) {
+  return document.cookie
+    .split('; ')
+    .find((cookie) => cookie.startsWith(`${name}=`))
+    ?.split('=')
+    .slice(1)
+    .join('=') ?? '';
 }
 
 function getDefaultErrorMessage(status: number) {

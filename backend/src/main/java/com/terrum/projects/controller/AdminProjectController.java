@@ -11,6 +11,7 @@ import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -58,5 +59,11 @@ public class AdminProjectController {
     @PutMapping("/{id}")
     ProjectSummaryResponse updateProject(@PathVariable Long id, @Valid @RequestBody UpdateProjectRequest request) {
         return adminProjectService.updateProject(id, request);
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void deleteProject(@PathVariable Long id) {
+        adminProjectService.deleteProject(id);
     }
 }

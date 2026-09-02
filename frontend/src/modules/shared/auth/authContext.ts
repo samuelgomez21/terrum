@@ -2,10 +2,10 @@ import { createContext, useContext } from 'react';
 import type { UserRole } from '../types/domain';
 
 export type AuthContextValue = {
-  token: string;
   role: UserRole | '';
   isAuthenticated: boolean;
-  saveSession: (token: string, role: string) => void;
+  isHydrating: boolean;
+  refreshSession: () => Promise<void>;
   clearSession: () => void;
 };
 

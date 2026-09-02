@@ -3,6 +3,10 @@ package com.terrum.users.controller;
 import com.terrum.shared.pagination.PageResponse;
 import com.terrum.users.dto.CreateUserRequest;
 import com.terrum.users.dto.UserSummaryResponse;
+import com.terrum.users.dto.UpdateUserRequest;
+import com.terrum.identity.dto.AuthDtos.*;
+import jakarta.servlet.http.HttpServletRequest;
+import com.terrum.auth.rate.ClientIpResolver;
 import com.terrum.users.entity.UserRole;
 import com.terrum.users.service.UserAccountService;
 import jakarta.validation.Valid;
@@ -11,6 +15,8 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -22,9 +28,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class AdminUserController {
 
     private final UserAccountService userAccountService;
+    private final ClientIpResolver clientIpResolver;
 
-    public AdminUserController(UserAccountService userAccountService) {
+    public AdminUserController(UserAccountService userAccountService, ClientIpResolver clientIpResolver) {
         this.userAccountService = userAccountService;
+        this.clientIpResolver = clientIpResolver;
     }
 
     @GetMapping
@@ -42,9 +50,20 @@ public class AdminUserController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    UserSummaryResponse createUser(@Valid @RequestBody CreateUserRequest request, Authentication authentication) {
+    UserSummaryResponse createUser(@Valid @RequestBody CreateUserRequest request, Authentication authentication, HttpServletRequest httpRequest) {
         UserRole actorRole = getActorRole(authentication);
-        return userAccountService.createInternalUser(request, actorRole);
+        return userAccountService.createInternalUser(request, actorRole, authentication.getName(), clientIpResolver.resolve(httpRequest));
+    }
+
+    @PatchMapping("/{id}")
+    UserSummaryResponse updateUser(@PathVariable Long id, @Valid @RequestBody UpdateUserRequest request, Authentication authentication, HttpServletRequest httpRequest) {
+        return userAccountService.updateUser(id, request.fullName(), request.role(), request.enabled(), getActorRole(authentication), authentication.getName(), clientIpResolver.resolve(httpRequest));
+    }
+
+    @PostMapping("/{id}/resend-invitation")
+    GenericMessageResponse resendInvitation(@PathVariable Long id, Authentication authentication, HttpServletRequest httpRequest) {
+        userAccountService.resendInvitation(id, getActorRole(authentication), authentication.getName(), clientIpResolver.resolve(httpRequest));
+        return new GenericMessageResponse("Invitacion reenviada si aplica.");
     }
 
     private UserRole getActorRole(Authentication authentication) {

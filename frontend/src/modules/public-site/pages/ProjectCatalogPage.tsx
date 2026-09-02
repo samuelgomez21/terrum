@@ -3,11 +3,10 @@ import { Search } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { getPublicProjects } from '../api/publicProjectsApi';
 import { PublicProjectCard } from '../components/PublicProjectCard';
-import { buildWhatsappUrl } from '../config/contactLinks';
+import { SocialContactAction } from '../components/SocialContactAction';
 import { FeedbackState } from '../../shared/components/FeedbackState';
 import { setPageMetadata } from '../../shared/utils/seo';
 import type { PageResponse, ProjectStatus, PublicProjectCard as PublicProjectCardData } from '../../shared/types/domain';
-import { WhatsAppBrandIcon } from '../../shared/components/SocialIcons';
 
 const pageSize = 12;
 
@@ -26,7 +25,7 @@ export function ProjectCatalogPage() {
   const featured = searchParams.get('featured') === 'true' ? true : '';
 
   useEffect(() => {
-    setPageMetadata('Proyectos campestres | Terrum Inversiones', 'Catálogo público de proyectos inmobiliarios de Terrum Inversiones con filtros, precios desde, áreas y disponibilidad.');
+    setPageMetadata('Proyectos | Terrum', 'Catálogo público de proyectos inmobiliarios de Terrum con filtros, precios desde, áreas y disponibilidad.');
   }, []);
 
   useEffect(() => {
@@ -81,22 +80,20 @@ export function ProjectCatalogPage() {
   const activeFiltersCount = [search, location, status, featured === true ? 'featured' : ''].filter(Boolean).length;
 
   return (
-    <section className="catalog-page">
-      <div className="page-heading">
+    <section className="catalog-page editorial-catalog-page">
+      <div className="page-heading catalog-editorial-hero">
         <span className="eyebrow">Catálogo Terrum</span>
-        <h1>Encuentra la oportunidad campestre que vale la pena revisar.</h1>
+        <h1>Oportunidades campestres organizadas como inversión, no como listado.</h1>
         <p>
           Filtra proyectos, compara precio desde, área y disponibilidad. Cuando uno te haga sentido, escríbenos por WhatsApp y te orientamos sin presión.
         </p>
         <div className="catalog-heading-actions">
-          <a className="primary-action" href={buildWhatsappUrl('Hola Terrum, quiero ayuda para elegir un proyecto campestre.')} target="_blank" rel="noreferrer">
-            <WhatsAppBrandIcon size={18} /> Asesoría por WhatsApp
-          </a>
+          <SocialContactAction kind="whatsapp" message="Hola Terrum, quiero ayuda para elegir un proyecto campestre." className="primary-action">Asesoría por WhatsApp</SocialContactAction>
           <span>Catálogo público con información comercial actualizada.</span>
         </div>
       </div>
 
-      <form className="catalog-filters" onSubmit={handleSubmit}>
+      <form className="catalog-filters editorial-filter-bar" onSubmit={handleSubmit}>
         <div className="catalog-filters-title">
           <span><Search size={18} aria-hidden="true" /></span>
           <div>
@@ -137,12 +134,16 @@ export function ProjectCatalogPage() {
       {isLoading && <FeedbackState title="Cargando proyectos" description="Consultando catálogo público." />}
       {!isLoading && error && <FeedbackState tone="error" title="No se pudo cargar el catálogo" description={error} />}
       {!isLoading && !error && projects.length === 0 && (
-        <FeedbackState title="No hay proyectos publicados" description="Apenas existan proyectos activos, se mostrarán aquí." />
+        <div className="catalog-empty-editorial">
+          <span className="eyebrow">Inventario real Terrum</span>
+          <h2>No hay proyectos publicados todavía.</h2>
+          <p>La vitrina queda lista para recibir fotografías, ubicación, precio desde, área y disponibilidad real cuando el equipo publique el catálogo.</p>
+        </div>
       )}
       {!isLoading && !error && projects.length > 0 && (
         <div className="catalog-results" aria-live="polite">
           <p className="result-count">{projectsPage?.totalElements ?? 0} proyecto{projectsPage?.totalElements === 1 ? '' : 's'} encontrado{projectsPage?.totalElements === 1 ? '' : 's'}.</p>
-          <div className="public-project-grid catalog-grid">
+          <div className="public-project-grid catalog-grid editorial-catalog-grid">
             {projects.map((project) => <PublicProjectCard key={project.id} project={project} />)}
           </div>
           <div className="catalog-pagination">

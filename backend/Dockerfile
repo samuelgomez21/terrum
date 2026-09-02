@@ -6,7 +6,17 @@ COPY src ./src
 RUN mvn -B clean package -DskipTests
 
 FROM eclipse-temurin:21-jre
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends curl \
+    && rm -rf /var/lib/apt/lists/* \
+    && groupadd --system --gid 10001 terrum \
+    && useradd --system --uid 10001 --gid terrum --home-dir /app --shell /usr/sbin/nologin terrum
+
 WORKDIR /app
-COPY --from=build /app/target/terrum-api-0.0.1-SNAPSHOT.jar app.jar
+RUN mkdir -p /app/storage/uploads \
+    && chown -R terrum:terrum /app
+COPY --from=build --chown=terrum:terrum /app/target/terrum-api-0.0.1-SNAPSHOT.jar app.jar
+USER 10001:10001
 EXPOSE 8080
 ENTRYPOINT ["java", "-jar", "app.jar"]

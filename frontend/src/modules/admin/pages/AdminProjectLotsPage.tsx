@@ -12,7 +12,7 @@ const initialLotForm = { id: 0, code: '', areaSquareMeters: '', price: '', statu
 export function AdminProjectLotsPage() {
   const { id } = useParams<{ id: string }>();
   const projectId = Number(id);
-  const { token, clearSession } = useAuth();
+  const { clearSession } = useAuth();
   const [projectName, setProjectName] = useState('');
   const [lotsPage, setLotsPage] = useState<PageResponse<AdminLot> | null>(null);
   const [form, setForm] = useState(initialLotForm);
@@ -23,14 +23,14 @@ export function AdminProjectLotsPage() {
 
   useEffect(() => {
     if (!projectId) return;
-    void getAdminProject(token, projectId, clearSession).then((project) => setProjectName(project.name));
+    void getAdminProject(projectId, clearSession).then((project) => setProjectName(project.name));
     void loadLots(0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [projectId]);
 
   async function loadLots(page = lotsPage?.page ?? 0) {
     try {
-      setLotsPage(await getAdminLots(token, projectId, { search, status, page, size: 8 }, clearSession));
+      setLotsPage(await getAdminLots(projectId, { search, status, page, size: 8 }, clearSession));
       setMessage('');
     } catch {
       showMessage('error', 'No se pudieron cargar los lotes.');
@@ -41,8 +41,8 @@ export function AdminProjectLotsPage() {
     event.preventDefault();
     try {
       const payload = { code: form.code.trim(), areaSquareMeters: Number(form.areaSquareMeters), price: Number(form.price), status: form.status, topography: form.topography || undefined, commercialNote: form.commercialNote.trim() || undefined };
-      if (form.id) await updateLot(token, form.id, payload, clearSession);
-      else await createLot(token, projectId, payload, clearSession);
+      if (form.id) await updateLot(form.id, payload, clearSession);
+      else await createLot(projectId, payload, clearSession);
       setForm(initialLotForm);
       showMessage('success', 'Lote guardado correctamente.');
       await loadLots(0);
@@ -53,7 +53,7 @@ export function AdminProjectLotsPage() {
 
   async function handleDelete(lotId: number) {
     try {
-      await deleteLot(token, lotId, clearSession);
+      await deleteLot(lotId, clearSession);
       showMessage('success', 'Lote eliminado correctamente.');
       await loadLots(0);
     } catch {
@@ -94,7 +94,7 @@ export function AdminProjectLotsPage() {
                 <div className="button-row">
                   <button type="button" onClick={() => setForm({ id: lot.id, code: lot.code, areaSquareMeters: String(lot.areaSquareMeters), price: String(lot.price), status: lot.status, topography: lot.topography ?? 'Plana', commercialNote: lot.commercialNote ?? '' })}>Editar</button>
                   <button className="danger-action" type="button" onClick={() => void handleDelete(lot.id)}>Eliminar</button>
-                  <label className="inline-select">Estado<select value={lot.status} onChange={(event) => void updateLotStatus(token, lot.id, event.target.value as LotStatus, clearSession).then(() => loadLots())}><option value="AVAILABLE">Disponible</option><option value="RESERVED">Reservado</option><option value="SOLD">Vendido</option></select></label>
+                  <label className="inline-select">Estado<select value={lot.status} onChange={(event) => void updateLotStatus(lot.id, event.target.value as LotStatus, clearSession).then(() => loadLots())}><option value="AVAILABLE">Disponible</option><option value="RESERVED">Reservado</option><option value="SOLD">Vendido</option></select></label>
                 </div>
               </article>
             ))}

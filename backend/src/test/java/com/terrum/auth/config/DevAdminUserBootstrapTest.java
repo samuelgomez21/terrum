@@ -9,9 +9,17 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import com.terrum.identity.repository.UserInvitationRepository;
+import com.terrum.identity.service.IdentityAuthService;
+import com.terrum.identity.service.SecretTokenService;
+import com.terrum.identity.service.SecurityAuditService;
+import com.terrum.mail.TerrumMailService;
 import com.terrum.users.entity.UserAccount;
 import com.terrum.users.entity.UserRole;
 import com.terrum.users.repository.UserAccountRepository;
+import com.terrum.users.service.UserAccountService;
+import java.time.OffsetDateTime;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
@@ -34,8 +42,10 @@ class DevAdminUserBootstrapTest {
                 repository,
                 passwordEncoder,
                 false,
+                false,
                 ADMIN_EMAIL,
-                RAW_PASSWORD
+                RAW_PASSWORD,
+                null
         );
 
         bootstrap.run(null);
@@ -47,14 +57,16 @@ class DevAdminUserBootstrapTest {
     void enabledBootstrapCreatesAdminTerrumUser() {
         UserAccountRepository repository = mock(UserAccountRepository.class);
         PasswordEncoder passwordEncoder = mock(PasswordEncoder.class);
-        when(repository.existsByEmailIgnoreCase(ADMIN_EMAIL)).thenReturn(false);
+        when(repository.findByEmailIgnoreCase(ADMIN_EMAIL)).thenReturn(Optional.empty());
         when(passwordEncoder.encode(RAW_PASSWORD)).thenReturn("hashed-password");
         DevAdminUserBootstrap bootstrap = new DevAdminUserBootstrap(
                 repository,
                 passwordEncoder,
                 true,
+                false,
                 ADMIN_EMAIL,
-                RAW_PASSWORD
+                RAW_PASSWORD,
+                null
         );
 
         bootstrap.run(null);
@@ -75,14 +87,16 @@ class DevAdminUserBootstrapTest {
     void enabledBootstrapNeverCreatesSuperAdmin() {
         UserAccountRepository repository = mock(UserAccountRepository.class);
         PasswordEncoder passwordEncoder = mock(PasswordEncoder.class);
-        when(repository.existsByEmailIgnoreCase(ADMIN_EMAIL)).thenReturn(false);
+        when(repository.findByEmailIgnoreCase(ADMIN_EMAIL)).thenReturn(Optional.empty());
         when(passwordEncoder.encode(RAW_PASSWORD)).thenReturn("hashed-password");
         DevAdminUserBootstrap bootstrap = new DevAdminUserBootstrap(
                 repository,
                 passwordEncoder,
                 true,
+                false,
                 ADMIN_EMAIL,
-                RAW_PASSWORD
+                RAW_PASSWORD,
+                null
         );
 
         bootstrap.run(null);
@@ -94,17 +108,69 @@ class DevAdminUserBootstrapTest {
     }
 
     @Test
-    void secondStartupDoesNotDuplicateExistingUser() {
+    void enabledBootstrapCreatesSuperAdminWhenExplicitlyConfigured() {
         UserAccountRepository repository = mock(UserAccountRepository.class);
         PasswordEncoder passwordEncoder = mock(PasswordEncoder.class);
-        when(repository.existsByEmailIgnoreCase(ADMIN_EMAIL)).thenReturn(false, true);
+        when(repository.findByEmailIgnoreCase(ADMIN_EMAIL)).thenReturn(Optional.empty());
         when(passwordEncoder.encode(RAW_PASSWORD)).thenReturn("hashed-password");
         DevAdminUserBootstrap bootstrap = new DevAdminUserBootstrap(
                 repository,
                 passwordEncoder,
                 true,
+                false,
                 ADMIN_EMAIL,
-                RAW_PASSWORD
+                RAW_PASSWORD,
+                ADMIN_EMAIL
+        );
+
+        bootstrap.run(null);
+
+        ArgumentCaptor<UserAccount> userCaptor = ArgumentCaptor.forClass(UserAccount.class);
+        verify(repository).save(userCaptor.capture());
+        assertThat(userCaptor.getValue().getRole()).isEqualTo(UserRole.SUPER_ADMIN);
+        assertThat(userCaptor.getValue().isEnabled()).isTrue();
+    }
+
+    @Test
+    void existingConfiguredOwnerIsPromotedToSuperAdminWithoutPasswordReset() {
+        UserAccountRepository repository = mock(UserAccountRepository.class);
+        PasswordEncoder passwordEncoder = mock(PasswordEncoder.class);
+        UserAccount existingUser = adminUser();
+        when(repository.findByEmailIgnoreCase(ADMIN_EMAIL)).thenReturn(Optional.of(existingUser));
+        DevAdminUserBootstrap bootstrap = new DevAdminUserBootstrap(
+                repository,
+                passwordEncoder,
+                true,
+                false,
+                ADMIN_EMAIL,
+                RAW_PASSWORD,
+                ADMIN_EMAIL
+        );
+
+        bootstrap.run(null);
+
+        ArgumentCaptor<UserAccount> userCaptor = ArgumentCaptor.forClass(UserAccount.class);
+        verify(repository).save(userCaptor.capture());
+        assertThat(userCaptor.getValue().getRole()).isEqualTo(UserRole.SUPER_ADMIN);
+        verify(passwordEncoder, never()).encode(eq(RAW_PASSWORD));
+        verify(passwordEncoder, never()).matches(eq(RAW_PASSWORD), any());
+    }
+
+    @Test
+    void secondStartupDoesNotDuplicateExistingUser() {
+        UserAccountRepository repository = mock(UserAccountRepository.class);
+        PasswordEncoder passwordEncoder = mock(PasswordEncoder.class);
+        UserAccount existingUser = adminUser();
+        when(repository.findByEmailIgnoreCase(ADMIN_EMAIL)).thenReturn(Optional.empty(), Optional.of(existingUser));
+        when(passwordEncoder.encode(RAW_PASSWORD)).thenReturn("hashed-password");
+        DevAdminUserBootstrap bootstrap = new DevAdminUserBootstrap(
+                repository,
+                passwordEncoder,
+                true,
+                false,
+                ADMIN_EMAIL,
+                RAW_PASSWORD,
+                null
         );
 
         bootstrap.run(null);
@@ -118,13 +184,15 @@ class DevAdminUserBootstrapTest {
     void passwordIsStoredHashedWithBCrypt() {
         UserAccountRepository repository = mock(UserAccountRepository.class);
         PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
-        when(repository.existsByEmailIgnoreCase(ADMIN_EMAIL)).thenReturn(false);
+        when(repository.findByEmailIgnoreCase(ADMIN_EMAIL)).thenReturn(Optional.empty());
         DevAdminUserBootstrap bootstrap = new DevAdminUserBootstrap(
                 repository,
                 passwordEncoder,
                 true,
+                false,
                 ADMIN_EMAIL,
-                RAW_PASSWORD
+                RAW_PASSWORD,
+                null
         );
 
         bootstrap.run(null);
@@ -155,19 +223,95 @@ class DevAdminUserBootstrapTest {
     void existingUserDoesNotGetPasswordChangedSilently() {
         UserAccountRepository repository = mock(UserAccountRepository.class);
         PasswordEncoder passwordEncoder = mock(PasswordEncoder.class);
-        when(repository.existsByEmailIgnoreCase(ADMIN_EMAIL)).thenReturn(true);
+        when(repository.findByEmailIgnoreCase(ADMIN_EMAIL)).thenReturn(Optional.of(adminUser()));
         DevAdminUserBootstrap bootstrap = new DevAdminUserBootstrap(
                 repository,
                 passwordEncoder,
                 true,
+                false,
                 ADMIN_EMAIL,
-                RAW_PASSWORD
+                RAW_PASSWORD,
+                null
         );
 
         bootstrap.run(null);
 
         verify(repository, never()).save(any(UserAccount.class));
         verify(passwordEncoder, never()).encode(eq(RAW_PASSWORD));
+    }
+
+    @Test
+    void existingUserPasswordCanBeResetExplicitlyInDev() {
+        UserAccountRepository repository = mock(UserAccountRepository.class);
+        PasswordEncoder passwordEncoder = mock(PasswordEncoder.class);
+        UserAccount existingUser = adminUser();
+        existingUser.setPasswordHash("old-hash");
+        when(repository.findByEmailIgnoreCase(ADMIN_EMAIL)).thenReturn(Optional.of(existingUser));
+        when(passwordEncoder.matches(RAW_PASSWORD, "old-hash")).thenReturn(false);
+        when(passwordEncoder.encode(RAW_PASSWORD)).thenReturn("new-hash");
+        DevAdminUserBootstrap bootstrap = new DevAdminUserBootstrap(
+                repository,
+                passwordEncoder,
+                true,
+                true,
+                ADMIN_EMAIL,
+                RAW_PASSWORD,
+                null
+        );
+
+        bootstrap.run(null);
+
+        ArgumentCaptor<UserAccount> userCaptor = ArgumentCaptor.forClass(UserAccount.class);
+        verify(repository).save(userCaptor.capture());
+        assertThat(userCaptor.getValue().getPasswordHash()).isEqualTo("new-hash");
+        assertThat(userCaptor.getValue().getTokenVersion()).isEqualTo(1);
+        assertThat(userCaptor.getValue().isEnabled()).isTrue();
+    }
+
+    @Test
+    void changedPasswordSurvivesBootstrapRestartWhenResetIsFalse() {
+        UserAccountRepository repository = mock(UserAccountRepository.class);
+        PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
+        String changedPassword = "ChangedPassword123*";
+        UserAccount existingUser = adminUser();
+        existingUser.setPasswordHash(passwordEncoder.encode(RAW_PASSWORD));
+        when(repository.findByEmailIgnoreCase(ADMIN_EMAIL)).thenReturn(Optional.of(existingUser));
+        UserAccountService userAccountService = new UserAccountService(
+                repository,
+                passwordEncoder,
+                mock(UserInvitationRepository.class),
+                mock(SecretTokenService.class),
+                mock(TerrumMailService.class),
+                mock(SecurityAuditService.class),
+                mock(IdentityAuthService.class)
+        );
+
+        userAccountService.changePassword(ADMIN_EMAIL, RAW_PASSWORD, changedPassword, changedPassword, "127.0.0.1");
+
+        DevAdminUserBootstrap bootstrap = new DevAdminUserBootstrap(
+                repository,
+                passwordEncoder,
+                true,
+                false,
+                ADMIN_EMAIL,
+                RAW_PASSWORD,
+                null
+        );
+        bootstrap.run(null);
+
+        assertThat(passwordEncoder.matches(changedPassword, existingUser.getPasswordHash())).isTrue();
+        assertThat(passwordEncoder.matches(RAW_PASSWORD, existingUser.getPasswordHash())).isFalse();
+    }
+
+    private UserAccount adminUser() {
+        UserAccount user = new UserAccount();
+        user.setFullName("Administrador Terrum");
+        user.setEmail(ADMIN_EMAIL);
+        user.setPasswordHash("hashed-password");
+        user.setRole(UserRole.ADMIN_TERRUM);
+        user.setEnabled(true);
+        user.markCreated(OffsetDateTime.now().minusDays(1));
+        return user;
     }
 
     @Configuration

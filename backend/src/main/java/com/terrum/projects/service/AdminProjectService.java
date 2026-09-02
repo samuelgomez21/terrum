@@ -16,6 +16,10 @@ import com.terrum.projects.repository.ProjectRepository;
 import com.terrum.projects.repository.ProjectDocumentRepository;
 import com.terrum.projects.repository.LotRepository;
 import com.terrum.shared.pagination.PageResponse;
+import com.terrum.shared.pagination.PaginationGuard;
+import com.terrum.shared.persistence.LikePattern;
+import com.terrum.storage.StorageService;
+import java.io.IOException;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
@@ -23,45 +27,54 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.http.HttpStatus;
 
 @Service
 public class AdminProjectService {
 
+    private static final Logger log = LoggerFactory.getLogger(AdminProjectService.class);
+
     private final ProjectRepository projectRepository;
     private final LotRepository lotRepository;
     private final LeadRepository leadRepository;
     private final ProjectSlugService projectSlugService;
     private final ProjectDocumentRepository projectDocumentRepository;
+    private final StorageService storageService;
 
     public AdminProjectService(
             ProjectRepository projectRepository,
             LotRepository lotRepository,
             LeadRepository leadRepository,
             ProjectSlugService projectSlugService,
-            ProjectDocumentRepository projectDocumentRepository
+            ProjectDocumentRepository projectDocumentRepository,
+            StorageService storageService
     ) {
         this.projectRepository = projectRepository;
         this.lotRepository = lotRepository;
         this.leadRepository = leadRepository;
         this.projectSlugService = projectSlugService;
         this.projectDocumentRepository = projectDocumentRepository;
+        this.storageService = storageService;
     }
 
     @Transactional(readOnly = true)
     public PageResponse<ProjectSummaryResponse> findProjects(String search, ProjectStatus status, int page, int size) {
-        int safePage = Math.max(page, 0);
+        int safePage = PaginationGuard.requirePageInRange(page, PaginationGuard.MAX_ADMIN_PAGE);
         int safeSize = Math.clamp(size, 1, 50);
-        String cleanSearch = search == null || search.isBlank() ? null : search.trim();
+        String searchPattern = LikePattern.containsLowercase(search);
 
         Page<Long> projectIds = projectRepository.searchProjectIds(
-                cleanSearch,
+                searchPattern,
                 status,
                 PageRequest.of(safePage, safeSize, Sort.by(Sort.Direction.DESC, "createdAt"))
         );
@@ -136,6 +149,45 @@ public class AdminProjectService {
                 lotRepository.countByStatus(LotStatus.SOLD),
                 leadRepository.countByStatus(LeadStatus.NEW)
         );
+    }
+
+    @Transactional
+    public void deleteProject(Long id) {
+        Project project = projectRepository.findWithLotsById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Proyecto no encontrado"));
+
+        if (leadRepository.existsByProjectId(id) || leadRepository.existsByLotProjectId(id)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Este proyecto no puede eliminarse porque tiene contactos asociados.");
+        }
+
+        List<String> storageKeys = projectDocumentRepository.findByProjectIdOrderByIdAsc(id).stream()
+                .map(com.terrum.projects.entity.ProjectDocument::getStorageKey)
+                .filter(storageKey -> storageKey != null && !storageKey.isBlank())
+                .toList();
+
+        projectDocumentRepository.deleteAll(projectDocumentRepository.findByProjectIdOrderByIdAsc(id));
+        projectRepository.delete(project);
+
+        deleteStorageAfterCommit(id, storageKeys);
+    }
+
+    private void deleteStorageAfterCommit(Long projectId, List<String> storageKeys) {
+        if (storageKeys.isEmpty()) {
+            return;
+        }
+
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                for (String storageKey : storageKeys) {
+                    try {
+                        storageService.delete(storageKey);
+                    } catch (IOException exception) {
+                        log.warn("No se pudo eliminar archivo de proyecto {} en storage: {}", projectId, storageKey, exception);
+                    }
+                }
+            }
+        });
     }
 
     private ProjectSummaryResponse toResponse(Project project) {

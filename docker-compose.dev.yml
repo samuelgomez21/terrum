@@ -30,6 +30,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      mailpit:
+        condition: service_started
     environment:
       SPRING_PROFILES_ACTIVE: dev
       DATABASE_URL: ${DATABASE_URL:-jdbc:postgresql://postgres:5432/terrum_dev}
@@ -37,6 +39,7 @@ services:
       DATABASE_PASSWORD: ${DATABASE_PASSWORD:-dev_password}
       JWT_SECRET: ${JWT_SECRET:-dev-local-secret-32-characters-min}
       JWT_EXPIRATION_MINUTES: ${JWT_EXPIRATION_MINUTES:-120}
+      TERRUM_ADMIN_SESSION_COOKIE_SECURE: ${TERRUM_ADMIN_SESSION_COOKIE_SECURE:-false}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@dev.local}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:8081}
@@ -45,6 +48,10 @@ services:
       BACKEND_DEV_WATCH_INTERVAL_SECONDS: ${BACKEND_DEV_WATCH_INTERVAL_SECONDS:-4}
       BACKEND_DEV_DEBOUNCE_SECONDS: ${BACKEND_DEV_DEBOUNCE_SECONDS:-6}
       BACKEND_DEV_INITIAL_WATCH_DELAY_SECONDS: ${BACKEND_DEV_INITIAL_WATCH_DELAY_SECONDS:-15}
+      MAIL_HOST: ${MAIL_HOST:-mailpit}
+      MAIL_PORT: ${MAIL_PORT:-1025}
+      TERRUM_MAIL_FROM: ${TERRUM_MAIL_FROM:-Terrum <no-reply@terrum.local>}
+      TERRUM_FRONTEND_BASE_URL: ${TERRUM_FRONTEND_BASE_URL:-http://localhost:8081}
     ports:
       - "${BACKEND_PORT:-8080}:8080"
     volumes:
@@ -53,6 +60,16 @@ services:
     networks:
       - terrum-dev
     command: ["sh", "/workspace/scripts/dev-watch.sh"]
+
+  mailpit:
+    image: axllent/mailpit:v1.27.8
+    container_name: terrum-mailpit-dev
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${MAILPIT_SMTP_PORT:-1026}:1025"
+      - "127.0.0.1:${MAILPIT_UI_PORT:-8026}:8025"
+    networks:
+      - terrum-dev
 
   frontend:
     image: node:24-alpine
@@ -63,6 +80,11 @@ services:
       - backend
     environment:
       VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8080/api/v1}
+      VITE_TERRUM_WHATSAPP_URL: ${VITE_TERRUM_WHATSAPP_URL:-}
+      VITE_TERRUM_WHATSAPP_NUMBER: ${VITE_TERRUM_WHATSAPP_NUMBER:-}
+      VITE_TERRUM_INSTAGRAM_URL: ${VITE_TERRUM_INSTAGRAM_URL:-}
+      VITE_TERRUM_INSTAGRAM_LABEL: ${VITE_TERRUM_INSTAGRAM_LABEL:-}
+      VITE_TERRUM_SOCIAL_PREVIEW: ${VITE_TERRUM_SOCIAL_PREVIEW:-true}
       FRONTEND_INTERNAL_PORT: 5173
       VITE_HMR_CLIENT_PORT: 8081
     ports:

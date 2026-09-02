@@ -3,6 +3,17 @@
 # NO DEBEN tener valores por defecto (fallbacks). Deben ser inyectadas desde
 # el entorno obligatoriamente, de lo contrario la aplicación fallará al arrancar.
 spring:
+  mail:
+    host: ${MAIL_HOST}
+    port: ${MAIL_PORT}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: ${MAIL_SMTP_AUTH:true}
+          starttls:
+            enable: ${MAIL_SMTP_STARTTLS_ENABLE:true}
   jpa:
     hibernate:
       ddl-auto: validate # En producción no creamos ni actualizamos esquema automáticamente, Flyway lo hace.

@@ -6,9 +6,13 @@ import com.terrum.projects.dto.UpsertLotRequest;
 import com.terrum.projects.entity.Lot;
 import com.terrum.projects.entity.LotStatus;
 import com.terrum.projects.entity.Project;
+import com.terrum.leads.repository.LeadRepository;
 import com.terrum.projects.repository.LotRepository;
 import com.terrum.projects.repository.ProjectRepository;
 import com.terrum.shared.pagination.PageResponse;
+import com.terrum.shared.pagination.PaginationGuard;
+import com.terrum.shared.persistence.LikePattern;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
@@ -21,23 +25,25 @@ public class AdminLotService {
 
     private final ProjectRepository projectRepository;
     private final LotRepository lotRepository;
+    private final LeadRepository leadRepository;
 
-    public AdminLotService(ProjectRepository projectRepository, LotRepository lotRepository) {
+    public AdminLotService(ProjectRepository projectRepository, LotRepository lotRepository, LeadRepository leadRepository) {
         this.projectRepository = projectRepository;
         this.lotRepository = lotRepository;
+        this.leadRepository = leadRepository;
     }
 
     @Transactional(readOnly = true)
     public PageResponse<AdminLotResponse> findLots(Long projectId, LotStatus status, String search, int page, int size) {
         ensureProjectExists(projectId);
-        int safePage = Math.max(page, 0);
+        int safePage = PaginationGuard.requirePageInRange(page, PaginationGuard.MAX_ADMIN_PAGE);
         int safeSize = Math.clamp(size, 1, 50);
-        String cleanSearch = clean(search);
+        String searchPattern = LikePattern.containsLowercase(search);
 
         return PageResponse.from(lotRepository.searchAdminLots(
                 projectId,
                 status,
-                cleanSearch,
+                searchPattern,
                 PageRequest.of(safePage, safeSize, Sort.by(Sort.Order.asc("code"), Sort.Order.asc("id")))
         ).map(this::toResponse));
     }
@@ -83,7 +89,20 @@ public class AdminLotService {
     public void deleteLot(Long lotId) {
         Lot lot = lotRepository.findById(lotId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Lote no encontrado"));
-        lotRepository.delete(lot);
+        if (leadRepository.existsByLotId(lotId)) {
+            throw lotHasLeadsConflict();
+        }
+
+        try {
+            lotRepository.delete(lot);
+            lotRepository.flush();
+        } catch (DataIntegrityViolationException exception) {
+            throw lotHasLeadsConflict();
+        }
+    }
+
+    private ResponseStatusException lotHasLeadsConflict() {
+        return new ResponseStatusException(HttpStatus.CONFLICT, "El lote no puede eliminarse porque tiene contactos asociados");
     }
 
     private void ensureProjectExists(Long projectId) {
